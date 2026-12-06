@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { plan } from '../data/plan';
+import { bandText, carbTiming, dayTarget, dayTotals, formatAmount, ingredientText, optionMacros, proteinBand, status } from './calc';
+
+const r = (m: { P: number; C: number; F: number; kcal: number }) => [Math.round(m.P), Math.round(m.C), Math.round(m.F), Math.round(m.kcal)];
+
+describe('option macros', () => {
+  it('b1 = 28 P / 42 C / 11 F / 379 kcal', () => expect(r(optionMacros(plan.options.b1, plan.foods))).toEqual([28, 42, 11, 379]));
+  it('mz1 = 50 P / 68 C / 10 F / 559 kcal', () => expect(r(optionMacros(plan.options.mz1, plan.foods))).toEqual([50, 68, 10, 559]));
+  it('t2 = chicken & rice', () => expect(r(optionMacros(plan.options.t2, plan.foods))).toEqual([39, 45, 4, 372]));
+  it('calories are 4P + 4C + 9F', () => {
+    const m = optionMacros(plan.options.d3, plan.foods);
+    expect(m.kcal).toBeCloseTo(4 * m.P + 4 * m.C + 9 * m.F);
+  });
+  it('throws on an unknown food', () => expect(() => optionMacros({ items: [['nope', 1]] }, plan.foods)).toThrow());
+});
+
+describe('amount formatting', () => {
+  it.each([[0.25, '¼'], [1.25, '1¼'], [0.5, '½'], [0.33, '⅓'], [0.66, '⅔'], [0.75, '¾'], [2, '2'], [3, '3'], [1.5, '1½'], [0.99, '1'], [2.97, '3']])('%s → %s', (x, s) => {
+    expect(formatAmount(x)).toBe(s);
+  });
+});
+
+describe('ingredient text', () => {
+  const f = plan.foods;
+  it('["chicken",0.75] → "3 oz cooked chicken breast"', () => expect(ingredientText(f.chicken, 0.75)).toBe('3 oz cooked chicken breast'));
+  it('["egg",2] → "2 large eggs"', () => expect(ingredientText(f.egg, 2)).toBe('2 large eggs'));
+  it('["ewhite",2] → "½ cup liquid egg whites"', () => expect(ingredientText(f.ewhite, 2)).toBe('½ cup liquid egg whites'));
+  it('singular at 1 or less', () => {
+    expect(ingredientText(f.egg, 1)).toBe('1 large egg');
+    expect(ingredientText(f.banana, 0.5)).toBe('½ medium banana');
+    expect(ingredientText(f.whey, 0.5)).toBe('½ scoop whey protein');
+  });
+  it('honey ¼ tbsp', () => expect(ingredientText(f.honey, 0.25)).toBe('¼ tbsp honey'));
+});
+
+describe('day math', () => {
+  const practice = plan.days[0];
+  it('unselected slots count as zero, mult applies', () => {
+    const match = plan.days.find(d => d.id === 'match')!;
+    const t = dayTotals(match.slots, { mb: { P: 1, C: 27, F: 0 } });
+    expect([t.P, t.C, t.F]).toEqual([2, 54, 0]);
+  });
+  it('carb timing: anywhere from 60:40 to 70:30 is on target', () => {
+    const at = (b: number) => carbTiming(practice.slots, { brk: { P: 0, C: b, F: 0 }, post: { P: 0, C: 100 - b, F: 0 } });
+    expect(at(70).beforePct).toBe(70);
+    expect([at(70).ok, at(65).ok, at(60).ok]).toEqual([true, true, true]);
+    expect([at(72).ok, at(58).ok, at(50).ok]).toEqual([false, false, false]);
+  });
+  it('day target sums slot × mult', () => expect(dayTarget(practice.slots).P).toBe(128));
+});
+
+describe('status color', () => {
+  it('neutral at 0', () => expect(status(0, 100)).toBe('neutral'));
+  it('ok within ±10%', () => { expect(status(90, 100)).toBe('ok'); expect(status(110, 100)).toBe('ok'); });
+  it('under / over', () => { expect(status(89, 100)).toBe('under'); expect(status(111, 100)).toBe('over'); });
+  it('protein: ±10%, or only 4 g under when coming down big', () => {
+    expect(status(116, 128, proteinBand(128, false))).toBe('ok');
+    expect(status(114, 128, proteinBand(128, false))).toBe('under');
+    expect(status(124, 128, proteinBand(128, true))).toBe('ok');
+    expect(status(123, 128, proteinBand(128, true))).toBe('under');
+    expect(status(140, 128, proteinBand(128, true))).toBe('ok');
+    expect(status(142, 128, proteinBand(128, true))).toBe('over');
+    expect(bandText(proteinBand(128, true))).toBe('124–140');
+    expect(bandText(proteinBand(128, false))).toBe('116–140');
+  });
+});
