@@ -1,0 +1,23 @@
+# Deploy with:  npx wrangler deploy   (run inside this worker/ folder)
+# Then set the secrets (you'll be prompted for each value):
+#   npx wrangler secret put GEMINI_KEY
+#   npx wrangler secret put TEAM_CODE      (optional: leave it out and no one needs a code)
+#   npx wrangler secret put COACH_CODE     (only for the coach view; must differ from TEAM_CODE)
+#   npx wrangler secret put FDC_KEY        (optional: USDA key from api.data.gov for pantry barcode scans)
+name = "matfuel-ai"
+main = "meal-ai.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# The site(s) allowed to call this worker, comma-separated, e.g. "https://<you>.github.io"
+ALLOWED_ORIGINS = ""
+# Requests per hour per connection (teammates on the same school Wi-Fi share one).
+HOURLY_LIMIT = "60"
+# GEMINI_MODEL = "gemini-flash-latest"
+
+# Coach view: a D1 database for shared logs. Create it with `npx wrangler d1 create matfuel-logs`,
+# then uncomment these lines and paste the database_id it prints.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "matfuel-logs"
+# database_id = ""

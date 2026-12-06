@@ -1,0 +1,173 @@
+// App state: the profile, and each date's picks, water and shown options. Saved to localStorage.
+import { useEffect, useReducer } from 'react';
+import { load, save, clear } from './lib/storage';
+import { prefSignature } from './lib/prefs';
+import { addDays, isoDate, withDefaults } from './lib/profile';
+import type { AiOption, PantryItem, Profile } from './types';
+import { isCategory, mergeItems } from './lib/pantry';
+
+export interface DayState {
+  sel: Record<string, string>;      // slot → option key
+  water: number;                    // oz
+  shown: Record<string, string[]>;  // slot → option keys on screen
+  off: Record<string, number>;      // slot → where built-in recycling is in the list
+  aiSeeded?: boolean;               // Gemini has built this day's first options
+}
+export type Theme = 'auto' | 'light' | 'dark';
+export interface AppState {
+  v: 1;
+  profile: Profile | null;
+  days: Record<string, DayState>;   // yyyy-mm-dd → that day
+  ai: Record<string, AiOption>;
+  mine: Record<string, AiOption>;   // the teammate's own meals, usable at any meal
+  weights: Record<string, number>;  // yyyy-mm-dd → lb, as logged
+  flex: Record<string, string>;     // week's Sunday → the day the flex day was moved to
+  device: string;                   // random id, only used to keep this phone's log apart on the coach's list
+  pantry: PantryItem[];             // what's at home (optional)
+  theme: Theme;
+  prefSig: string;
+}
+
+const emptyDay = (): DayState => ({ sel: {}, water: 0, shown: {}, off: {} });
+const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], theme: 'auto', prefSig: '' });
+const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
+  && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+function restore(): AppState {
+  const s = load<AppState>();
+  if (!s || s.v !== 1 || typeof s !== 'object') return initial();
+  const { tab: _old, ...rest } = s as AppState & { tab?: string };   // older saves kept a day-type tab
+  return {
+    ...initial(), ...rest,
+    // older saves kept picks per day type; now they're per date
+    days: s.days && typeof s.days === 'object' ? Object.fromEntries(Object.entries(s.days).filter(([k]) => ISO.test(k))) : {},
+    ai: s.ai && typeof s.ai === 'object' ? s.ai : {},
+    mine: s.mine && typeof s.mine === 'object' ? s.mine : {},
+    weights: s.weights && typeof s.weights === 'object' ? s.weights : {},
+    flex: s.flex && typeof s.flex === 'object' ? s.flex : {},
+    device: typeof s.device === 'string' && /^[a-f0-9]{24}$/.test(s.device) ? s.device : newDevice(),
+    pantry: Array.isArray(s.pantry) ? s.pantry.filter(okItem) : [],
+    profile: s.profile ? withDefaults(s.profile) : null,
+  };
+}
+
+export type Action =
+  | { type: 'profile'; profile: Profile }
+  | { type: 'pick'; day: string; slot: string; key: string }
+  | { type: 'shown'; day: string; slots: Record<string, { keys: string[]; off?: number }>; add?: AiOption[] }
+  | { type: 'water'; day: string; delta: number }
+  | { type: 'mine'; meal: AiOption; day?: string; slot?: string; keys?: string[] }
+  | { type: 'unmine'; key: string }
+  | { type: 'seeded'; day: string }
+  | { type: 'weight'; day: string; lb: number | null }
+  | { type: 'flex'; week: string; day: string }
+  | { type: 'pantryAdd'; items: PantryItem[] }
+  | { type: 'pantryRemove'; id: string }
+  | { type: 'pantryClear' }
+  | { type: 'resetDay'; day: string }
+  | { type: 'theme'; theme: Theme }
+  | { type: 'resetAll' };
+
+const day = (s: AppState, id: string) => s.days[id] ?? emptyDay();
+/** Show fresh options everywhere (picks stay): after food answers change, or the pantry changes while meals use only the pantry. */
+const freshOptions = (s: AppState): AppState => ({
+  ...s, days: Object.fromEntries(Object.entries(s.days).map(([k, d]) => [k, { ...d, shown: {}, off: {}, aiSeeded: false }])),
+});
+const withPantry = (s: AppState, pantry: PantryItem[]): AppState => (s.profile?.pantry.only ? freshOptions({ ...s, pantry }) : { ...s, pantry });
+const withDay = (s: AppState, id: string, d: DayState): AppState => ({ ...s, days: { ...s.days, [id]: d } });
+
+export function reducer(s: AppState, a: Action): AppState {
+  switch (a.type) {
+    case 'profile': {
+      const sig = prefSignature(a.profile);
+      if (sig === s.prefSig) return { ...s, profile: a.profile };
+      // food answers changed: show fresh best fits everywhere (picks stay)
+      return freshOptions({ ...s, profile: a.profile, prefSig: sig });
+    }
+    case 'pick': {
+      const d = day(s, a.day);
+      const sel = { ...d.sel };
+      if (sel[a.slot] === a.key) delete sel[a.slot]; else sel[a.slot] = a.key;
+      return withDay(s, a.day, { ...d, sel });
+    }
+    case 'shown': {
+      const d = day(s, a.day);
+      const shown = { ...d.shown }, off = { ...d.off };
+      for (const [slot, v] of Object.entries(a.slots)) { shown[slot] = v.keys; if (v.off != null) off[slot] = v.off; }
+      const ai = a.add?.length ? { ...s.ai, ...Object.fromEntries(a.add.map(o => [o.key, o])) } : s.ai;
+      return withDay({ ...s, ai }, a.day, { ...d, shown, off });
+    }
+    case 'water': {
+      const d = day(s, a.day);
+      return withDay(s, a.day, { ...d, water: Math.max(0, Math.min(400, d.water + a.delta)) });
+    }
+    case 'resetDay': {
+      const d = day(s, a.day);
+      return withDay(s, a.day, { ...d, sel: {}, water: 0 });
+    }
+    case 'mine': {
+      const next = { ...s, mine: { ...s.mine, [a.meal.key]: a.meal } };
+      if (!a.day || !a.slot) return next;
+      // put it first on that meal and pick it
+      const d = day(next, a.day);
+      const keys = [a.meal.key, ...(a.keys ?? d.shown[a.slot] ?? []).filter(k => k !== a.meal.key)];
+      return withDay(next, a.day, { ...d, shown: { ...d.shown, [a.slot]: keys }, sel: { ...d.sel, [a.slot]: a.meal.key } });
+    }
+    case 'unmine': {
+      const mine = { ...s.mine }; delete mine[a.key];
+      const days = Object.fromEntries(Object.entries(s.days).map(([k, d]) => [k, {
+        ...d,
+        sel: Object.fromEntries(Object.entries(d.sel).filter(([, v]) => v !== a.key)),
+        shown: Object.fromEntries(Object.entries(d.shown).map(([sl, ks]) => [sl, ks.filter(x => x !== a.key)])),
+      }]));
+      return { ...s, mine, days };
+    }
+    case 'seeded': return withDay(s, a.day, { ...day(s, a.day), aiSeeded: true });
+    case 'weight': {
+      const weights = { ...s.weights };
+      if (a.lb == null) delete weights[a.day]; else weights[a.day] = Math.round(a.lb * 10) / 10;
+      return { ...s, weights };
+    }
+    case 'flex': return { ...s, flex: { ...s.flex, [a.week]: a.day } };
+    case 'pantryAdd': return withPantry(s, mergeItems(s.pantry, a.items));
+    case 'pantryRemove': return withPantry(s, s.pantry.filter(x => x.id !== a.id));
+    case 'pantryClear': return withPantry(s, []);
+    case 'theme': return { ...s, theme: a.theme };
+    case 'resetAll': return { ...initial(), theme: s.theme };
+  }
+}
+
+/** Drops days more than two weeks back and AI options no day shows or has picked, so storage stays small. */
+export function prune(s: AppState, today = new Date()): AppState {
+  const cut = isoDate(addDays(today, -14));
+  const old = Object.keys(s.days).filter(k => k < cut);
+  if (old.length) s = { ...s, days: Object.fromEntries(Object.entries(s.days).filter(([k]) => k >= cut)) };
+  const wcut = isoDate(addDays(today, -180)), fcut = isoDate(addDays(today, -21));
+  if (Object.keys(s.weights).some(k => k < wcut)) s = { ...s, weights: Object.fromEntries(Object.entries(s.weights).filter(([k]) => k >= wcut)) };
+  if (Object.keys(s.flex).some(k => k < fcut)) s = { ...s, flex: Object.fromEntries(Object.entries(s.flex).filter(([k]) => k >= fcut)) };
+  const used = new Set<string>();
+  for (const d of Object.values(s.days)) {
+    Object.values(d.sel).forEach(k => used.add(k));
+    Object.values(d.shown).forEach(ks => ks.forEach(k => used.add(k)));
+  }
+  const ai = Object.fromEntries(Object.entries(s.ai).filter(([k]) => used.has(k)));
+  return Object.keys(ai).length === Object.keys(s.ai).length ? s : { ...s, ai };
+}
+
+export function useAppState() {
+  const [state, dispatch] = useReducer(reducer, undefined, restore);
+  useEffect(() => {
+    if (state.profile) save(prune(state)); else clear();
+  }, [state]);
+  useEffect(() => {
+    const r = document.documentElement;
+    if (state.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', state.theme);
+    const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101412' : '#FFFFFF');
+  }, [state.theme]);
+  return [state, dispatch] as const;
+}
+
+export const dayState = (s: AppState, id: string) => day(s, id);

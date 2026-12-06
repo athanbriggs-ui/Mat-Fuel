@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="A day-by-day meal plan for wrestlers: practice, lift, rest, weigh-in week and match day.">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>MatFuel · Wrestling meal plan</title>
+  <script>
+    /* light or dark before the first paint: the saved choice, else the phone's setting */
+    (function () { try { var s = JSON.parse(localStorage.getItem('matfuel.v1') || 'null'); var t = s && s.theme;
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

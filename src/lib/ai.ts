@@ -1,0 +1,101 @@
+// Talks to the team's AI server (worker/meal-ai.js). The Gemini key lives there, never in the app.
+import { AI_PROXY } from '../config';
+import type { AiOption, DayType, PantryCategory, PantryItem, Profile } from '../types';
+import { pantryForAi } from './pantry';
+import { GOALS } from './profile';
+import { textAvoided } from './prefs';
+import type { ScaledSlot } from './scale';
+
+export const aiAvailable = () => !!AI_PROXY;
+export const aiOn = (p: Profile | null) => !!(AI_PROXY && p && p.ai.on && p.ai.adult);
+
+export class AiError extends Error {
+  constructor(public kind: 'code' | 'rate' | 'offline' | 'server', message: string) { super(message); }
+}
+
+async function post(path: string, body: unknown, timeoutMs = 50e3) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  let r: Response;
+  try {
+    r = await fetch(`${AI_PROXY}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+  } catch {
+    throw new AiError('offline', navigator.onLine === false ? 'You’re offline, so here are built-in options.' : 'Couldn’t reach the team server.');
+  } finally { clearTimeout(t); }
+  let j: any = null;
+  try { j = await r.json(); } catch { /* not JSON */ }
+  if (r.ok) return j;
+  const msg = (j && j.error) || 'The team server had a problem.';
+  throw new AiError(r.status === 401 ? 'code' : r.status === 429 ? 'rate' : 'server', msg);
+}
+
+export async function checkCode(code: string) {
+  const j = await post('/check', { code: code.trim() }, 15e3);
+  if (j && j.ready === false) throw new AiError('server', 'The team server has no Gemini key yet, so AI ideas can’t turn on.');
+}
+
+let seq = 0;
+const newKey = () => `ai:${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export interface AiAsk { slot: ScaledSlot; count: number; skip: string[] }
+
+/** New options for one or more meals of a day, as many as Gemini got right (may be fewer than asked). */
+export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[], pantry: PantryItem[] = []): Promise<Record<string, AiOption[]>> {
+  const goalLabels = profile.goals.map(id => GOALS.find(g => g.id === id)?.label || id);
+  const pace = profile.weight && profile.goalWeight ? `${profile.weight} lb now, aiming for ${profile.goalWeight} lb by ${profile.goalDate}` : '';
+  const j = await post('/options', {
+    code: profile.ai.code.trim(),
+    profile: { favorites: profile.favorites, avoid: profile.avoid, taste: profile.taste, goals: goalLabels, goalNote: [profile.goalNote, pace].filter(Boolean).join('. ') },
+    day: { id: day.id, title: day.title },
+    ...(pantry.length ? { pantry: { only: profile.pantry.only, items: pantryForAi(pantry) } } : {}),
+    slots: asks.map(a => ({
+      id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, count: a.count, skip: a.skip.slice(0, 12),
+      target: { P: Math.round(a.slot.target.P), C: Math.round(a.slot.target.C), F: Math.round(a.slot.target.F) },
+    })),
+  });
+  const out: Record<string, AiOption[]> = {};
+  for (const a of asks) {
+    const got = (j && j.meals && Array.isArray(j.meals[a.slot.id]) ? j.meals[a.slot.id] : []) as Omit<AiOption, 'key'>[];
+    out[a.slot.id] = got
+      .filter(o => o && typeof o.name === 'string' && Array.isArray(o.lines) && !textAvoided([o.name, ...o.lines].join(' '), profile.avoid))
+      .map(o => ({ key: newKey(), name: o.name, lines: o.lines.map(String), P: +o.P || 0, C: +o.C || 0, F: +o.F || 0, why: String(o.why || ''), taste: o.taste,
+        ...(o.pantry ? { pantry: true } : {}) }));
+  }
+  return out;
+}
+
+export interface Estimate { name: string; lines: string[]; P: number; C: number; F: number }
+/** Gemini counts a meal the teammate typed ("2 eggs, toast with jam, a banana"). */
+export async function estimateMeal(profile: Profile, text: string, name: string): Promise<Estimate> {
+  const j = await post('/estimate', { code: profile.ai.code.trim(), text, name }, 40e3);
+  const m = j && j.meal;
+  if (!m || !Array.isArray(m.lines)) throw new AiError('server', 'Gemini couldn’t count that meal.');
+  return { name: String(m.name || name || 'My meal'), lines: m.lines.map(String), P: +m.P || 0, C: +m.C || 0, F: +m.F || 0 };
+}
+
+export interface PantryGuess { name: string; category: PantryCategory; amount?: string }
+/** Gemini lists the foods in a typed list and/or photos of shelves, the fridge or the freezer. */
+export async function readPantryAi(profile: Profile, text: string, images: { mime: string; data: string }[]): Promise<PantryGuess[]> {
+  const j = await post('/pantry', { code: profile.ai.code.trim(), text, images }, 90e3);
+  return Array.isArray(j?.items) ? j.items : [];
+}
+
+export interface BarcodeFood { name: string; brand: string; upc: string; serving: string; label?: { kcal: number; P: number; C: number; F: number } }
+/** A scanned barcode, looked up in USDA FoodData Central by the team server. Null when USDA doesn't have it. */
+export async function lookupBarcode(upc: string): Promise<BarcodeFood | null> {
+  try {
+    const j = await post('/food', { upc }, 25e3);
+    return j?.food ?? null;
+  } catch (e) {
+    if (e instanceof AiError && e.kind === 'server' && /doesn’t have/.test(e.message)) return null;
+    throw e;
+  }
+}
+
+/** Does the team server want a team code? (It doesn't unless the person who set it up chose to.) */
+let needs: Promise<boolean> | undefined;
+export function serverNeedsCode(): Promise<boolean> {
+  if (!aiAvailable()) return Promise.resolve(false);
+  needs ??= fetch(`${AI_PROXY}/`).then(r => r.json()).then(j => j?.needsCode !== false).catch(() => { needs = undefined; return true; });
+  return needs;
+}
