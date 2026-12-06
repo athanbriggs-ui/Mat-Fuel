@@ -86,7 +86,8 @@ function same(a, b){   // compare without leaking how much matched
 
 function cors(req, env){
   const origin = req.headers.get('Origin');
-  const allowed = list(env.ALLOWED_ORIGINS);
+  // forgiving: "https://you.github.io/Repo/" counts as the site "https://you.github.io"
+  const allowed = list(env.ALLOWED_ORIGINS).map(o => { try { return o === '*' ? o : new URL(o).origin; } catch { return o; } });
   if (!origin) return {ok: true, headers: {}};
   const ok = !allowed.length || allowed.includes('*') || allowed.includes(origin);
   return {ok, headers: ok ? {'Access-Control-Allow-Origin': origin, 'Vary': 'Origin',

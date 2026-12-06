@@ -126,12 +126,16 @@ Flags are hints from what wrestlers tap in the app, not measurements: a meal onl
 
 ### 2. The app (GitHub Pages)
 
-1. Push this folder to a GitHub repo.
-2. Settings → Pages → Source: **GitHub Actions**.
-3. Settings → Secrets and variables → Actions → **Variables** → add `VITE_AI_PROXY` = your worker URL (only the URL, not the key).
-4. Push to `main`. `.github/workflows/deploy.yml` tests, builds with the right base path and publishes to `https://<you>.github.io/<repo>/`.
+The finished site is already built into `docs/`, so GitHub has nothing to build.
 
-Without `VITE_AI_PROXY` the app still works; it just uses the built-in meals, and the pantry is typed in (no barcode scans).
+1. Settings → Pages → Source: **Deploy from a branch**, branch `main`, folder **/docs**.
+2. Edit `docs/config.js` and put your worker's URL in it (only the URL, never a key or code):
+   `window.MATFUEL_CONFIG = { aiProxy: "https://matfuel-ai.<you>.workers.dev" };`
+3. The site is at `https://<you>.github.io/<repo>/`.
+
+Leave `aiProxy` empty and the app still works; it just uses the built-in meals, and the pantry is typed in (no barcode scans).
+
+After changing the code, rebuild `docs/` with `npm run build:docs` (keep your `docs/config.js`) and push. `npm run build:single` makes the whole app as one file, `single/index.html`, for hosting anywhere.
 
 Teammates open the link on their phone and use **Add to Home screen**.
 

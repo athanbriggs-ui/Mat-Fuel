@@ -317,3 +317,12 @@ describe('no team code (the default)', () => {
     expect((await worker.fetch(post('/coach', { code: 'nope' }), e)).status).toBe(401);
   });
 });
+
+describe('allowed sites', () => {
+  it('a pasted page address still counts as its site', async () => {
+    const e = { GEMINI_KEY: 'k', ALLOWED_ORIGINS: 'https://you.github.io/Mat-Fuel/' };
+    const r = await worker.fetch(new Request('https://w.example/', { headers: { Origin: 'https://you.github.io' } }), e);
+    expect(r.status).toBe(200);
+    expect((await worker.fetch(new Request('https://w.example/', { headers: { Origin: 'https://evil.example' } }), e)).status).toBe(403);
+  });
+});

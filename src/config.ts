@@ -43,7 +43,10 @@ export const OPTIONS_SHOWN = 3;
  * Set VITE_AI_PROXY at build time. Empty turns AI ideas off: everyone gets the built-in meal library.
  * `npm run dev` with GEMINI_API_KEY in .env.local points it at the local dev server instead.
  */
-export const AI_PROXY: string = (import.meta.env.VITE_AI_PROXY ?? '').replace(/\/+$/, '');
+// A build-time VITE_AI_PROXY wins; otherwise the editable config.js next to index.html (so a site uploaded
+// already built can be pointed at the team server by editing one line, with no rebuild).
+const runtime = (typeof window !== 'undefined' && (window as unknown as { MATFUEL_CONFIG?: { aiProxy?: string } }).MATFUEL_CONFIG?.aiProxy) || '';
+export const AI_PROXY: string = (import.meta.env.VITE_AI_PROXY || runtime || '').trim().replace(/\/+$/, '');
 
 export const FOOTER =
   "Built from the public captions on the wrestlingnutrition Instagram account (last 30 days). His comment-gated PDFs (food lists, lift split, refuel guide) were not available, so the foods here are my examples of the same ideas, not his lists. Food values are standard approximations (about ±10%). This is not medical advice. If you feel dizzy, weak or sick, eat and drink and tell your coach or a parent.";

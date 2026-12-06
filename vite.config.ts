@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { viteSingleFile } from 'vite-plugin-singlefile';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import worker, { memoryStore } from './worker/meal-ai.js';
 
@@ -41,9 +42,11 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       ...(localAi ? [devAi(env)] : []),
+      // SINGLE=1: the whole app in one index.html (npm run build:single; see scripts/single.mjs)
+      ...(process.env.SINGLE === '1' ? [viteSingleFile()] : []),
       VitePWA({
         registerType: 'autoUpdate',
-        disable: process.env.NO_PWA === '1',
+        disable: process.env.NO_PWA === '1' || process.env.SINGLE === '1',
         includeAssets: ['fonts/*.woff2', 'icons/*'],
         manifest: {
           name: 'MatFuel · Wrestling meal plan',
@@ -64,7 +67,7 @@ export default defineConfig(({ command, mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
-          globIgnores: ['**/zxing-*.js'],   // the barcode reader: only fetched when someone opens the scanner (which needs the network anyway)
+          globIgnores: ['**/zxing-*.js', '**/config.js'],   // the barcode reader: only fetched when someone opens the scanner (which needs the network anyway)
           navigateFallbackDenylist: [/^\/ai\//],
         },
       }),

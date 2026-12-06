@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "build:single": "node scripts/single.mjs",
+    "build:docs": "cp docs/config.js /tmp/matfuel-config.js 2>/dev/null; BASE_PATH=./ vite build --outDir docs --emptyOutDir && (cp /tmp/matfuel-config.js docs/config.js 2>/dev/null || true)"
   },
   "dependencies": {
     "@zxing/library": "^0.23.0",
@@ -24,6 +26,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }
