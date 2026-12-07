@@ -33,7 +33,7 @@ A tab bar at the bottom, with a **+** button in the middle that logs food from a
 
 ## Munchmark link (log once)
 
-Teammates who track food in [Munchmark](https://munchmarkai.app) can connect it so they don't log twice: Me → **Munchmark** → **Connect Munchmark**. That makes a random link code and opens Munchmark, which asks before connecting (or copy the code and paste it in Munchmark → Body → Settings → MatFuel, e.g. on an iPhone home-screen app).
+Teammates who track food in [Munchmark](https://munchmarkai.app) can connect it so they don't log twice: Me → **Munchmark** → **Connect Munchmark**. That makes a random link code and opens Munchmark, which asks before connecting (or copy the code and paste it in Munchmark → Me → App settings → MatFuel, e.g. on an iPhone home-screen app).
 
 - After that, Munchmark sends the last 7 days of foods (name, calories, protein, carbs, fat, fiber, sodium), water and the morning weigh-in to the team server a few seconds after each change. MatFuel picks them up when it opens, when it comes back to the front, and every 3 minutes.
 - Each food goes to the meal it fits: breakfast, lunch and dinner to those meals; a snack by the time it was logged (before practice, after practice, evening). Match days use the match-day meals. They're marked “from Munchmark” and count like any logged food (totals, streak, the coach's view). Edit them in Munchmark; one removed in MatFuel stays removed.
