@@ -1,6 +1,6 @@
 // The pantry screen: optional. List what's at home (barcode scan, Gemini from a list or photos, or typing),
 // and choose whether meal ideas use only those foods.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Label, PantryItem, Plan, Profile } from '../types';
 import { aiAvailable, readPantryAi, type PantryGuess } from '../lib/ai';
 import { CATEGORIES, foodsIn, guessCategory, makeable, pantryId, pantryUse, servingGrams, splitTyped, BASIC_FOODS } from '../lib/pantry';
@@ -9,10 +9,11 @@ import { todayIso } from '../lib/schedule';
 import { ScanSheet } from './Scanner';
 import { Barcode, Camera, Left, Sparkle } from './Icons';
 
-export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemove, onClear, onOnly, say, used = {}, onLabel }: {
+export function PantryView({ items, profile, plan, canAi, onBack, head, onAdd, onRemove, onClear, onOnly, say, used = {}, onLabel }: {
   items: PantryItem[]; profile: Profile; plan: Plan; canAi: boolean;
   used?: Record<string, string>; onLabel?: (id: string, serving: string, label: Label | null) => void;
-  onBack: () => void; onAdd: (items: PantryItem[]) => void; onRemove: (id: string) => void; onClear: () => void;
+  onBack?: () => void; head?: ReactNode;   // inside the Meals tab: its header instead of a back button
+  onAdd: (items: PantryItem[]) => void; onRemove: (id: string) => void; onClear: () => void;
   onOnly: (only: boolean) => void; say: (m: string) => void;
 }) {
   const [scan, setScan] = useState(false);
@@ -70,11 +71,13 @@ export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemov
   const groups = CATEGORIES.map(c => ({ ...c, list: items.filter(i => i.category === c.id && (!filter.trim() || i.name.toLowerCase().includes(filter.trim().toLowerCase()))) })).filter(g => g.list.length);
 
   return (
-    <main className="app no-bar pantry">
-      <div className="pnav top">
-        <button type="button" className="iconbtn" aria-label="Back to the plan" onClick={onBack}><Left /></button>
-        <h1>Pantry</h1>
-      </div>
+    <main className={`app pantry${head ? ' tabbed' : ' no-bar'}`}>
+      {head ?? (
+        <div className="pnav top">
+          <button type="button" className="iconbtn" aria-label="Back to the plan" onClick={onBack}><Left /></button>
+          <h1>Pantry</h1>
+        </div>
+      )}
       <p className="fine">Optional. List what’s at home and your meal ideas can stick to it. Or skip this: take the plan’s ideas and show them to whoever buys the groceries.</p>
 
       <section className="psec" aria-labelledby="pn-only">

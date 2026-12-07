@@ -5,6 +5,7 @@ import { weekChange } from './weights';
 import { emptyProfile } from './profile';
 import { planDay } from './dayplan';
 import type { AppState } from '../state';
+import { emptySched } from './mysched';
 
 const profile = { ...emptyProfile(), weight: 130, goalWeight: 125, goalDate: '2026-12-16', favorites: ['Tacos'], avoid: 'peanuts', reminders: 'Keep going',
   goals: ['make-weight'], share: { on: true, name: 'Sam', code: 'MATS' } };
@@ -13,11 +14,12 @@ const state = (): AppState => {
   const slot = planDay(date, profile).slots[0];
   return {
     v: 1, profile, ai: {}, mine: {}, flex: {}, device: 'b'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '',
+    sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true,
     weights: { '2026-09-01': 140, '2026-11-27': 131.5, '2026-12-04': 130 },
     days: {
-      [date]: { sel: { [slot.id]: `lib:${slot.options[0]}` }, water: 40, shown: {}, off: {} },
-      '2026-12-03': { sel: {}, water: 0, shown: {}, off: {} },           // nothing logged: left out
-      '2026-11-01': { sel: {}, water: 30, shown: {}, off: {} },          // too old: left out
+      [date]: { sel: { [slot.id]: `lib:${slot.options[0]}`, lun: 'lib:l1' }, ate: { [slot.id]: true }, foods: {}, water: 40, shown: {}, off: {} },
+      '2026-12-03': { sel: { brk: 'lib:b1' }, ate: {}, foods: {}, water: 0, shown: {}, off: {} },   // only planned: left out
+      '2026-11-01': { sel: {}, ate: {}, foods: {}, water: 30, shown: {}, off: {} },          // too old: left out
     },
   };
 };

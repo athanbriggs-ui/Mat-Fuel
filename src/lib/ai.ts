@@ -5,6 +5,7 @@ import { pantryForAi } from './pantry';
 import { GOALS } from './profile';
 import { textAvoided } from './prefs';
 import type { ScaledSlot } from './scale';
+import type { FoundFood } from './logfood';
 
 export const aiAvailable = () => !!AI_PROXY;
 export const aiOn = (p: Profile | null) => !!(AI_PROXY && p && p.ai.on && p.ai.adult);
@@ -107,4 +108,17 @@ export function serverNeedsCode(): Promise<boolean> {
   if (!aiAvailable()) return Promise.resolve(false);
   needs ??= fetch(`${AI_PROXY}/`).then(r => r.json()).then(j => j?.needsCode !== false).catch(() => { needs = undefined; return true; });
   return needs;
+}
+
+/** Foods by name, for logging what was eaten: the team server searches USDA's food lists, then Open Food Facts. */
+export async function searchFoods(q: string): Promise<FoundFood[]> {
+  try {
+    const j = await post('/search', { q: q.trim().slice(0, 60) }, 20e3);
+    return Array.isArray(j?.foods) ? j.foods.filter((f: FoundFood) => f && typeof f.name === 'string' && f.label) : [];
+  } catch (e) {
+    // a team server from before food search answers "Not found."
+    if (e instanceof AiError && e.kind === 'server' && /^Not found/.test(e.message))
+      throw new AiError('server', 'Searching by name needs the newest team server. For now, scan the barcode, use a food on this phone, or type the numbers.');
+    throw e;
+  }
 }

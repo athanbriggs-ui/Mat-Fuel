@@ -28,6 +28,7 @@ export interface Slot {
   light?: boolean;   // before weigh-in: foods that weigh little for their calories
   options: OptionId[];
   k?: number;   // evens out a day built from other days' meals (see dualDay); 1 when left out
+  at?: string;  // a clock time from the wrestler's practice times ("12:15–1:15 pm", "by 6:30 pm")
 }
 export interface DayType {
   id: string; tab: string; title: string; why: string;
@@ -107,4 +108,16 @@ export interface AiOption {
   grams?: number;              // total weight, when known
   fiber?: number; Na?: number; // when known
   detail?: Detail[];
+}
+
+/** A food the wrestler ate and logged at a meal (searched, scanned, from the pantry, their own meal, typed numbers or counted by Gemini).
+ *  The numbers are for the amount eaten. */
+export interface LoggedFood {
+  id: string;
+  name: string;
+  amount: string;              // "1.5 servings", "120 g"
+  P: number; C: number; F: number; kcal: number;
+  fiber?: number; Na?: number;
+  brand?: string;
+  src: 'food' | 'usda' | 'off' | 'pantry' | 'mine' | 'quick' | 'ai';
 }

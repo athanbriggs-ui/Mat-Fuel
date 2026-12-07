@@ -56,9 +56,10 @@ export function buildShared(s: AppState, today: string): Shared | null {
   for (let i = DAYS_SENT - 1; i >= 0; i--) {
     const date = from(i);
     const ds = s.days[date];
-    if (!ds || (!Object.keys(ds.sel).length && !ds.water)) continue;
+    // only what was eaten counts: a planned meal the wrestler hasn't marked "Ate this" isn't sent
+    if (!ds || (!Object.values(ds.ate ?? {}).some(Boolean) && !Object.values(ds.foods ?? {}).some(f => f.length) && !ds.water)) continue;
     const dp = planDay(date, p, s.flex, t);
-    const e = eaten(dp, ds.sel, pool, meals);
+    const e = eaten(dp, ds, pool, meals);
     days.push({
       date, kind: dp.info.kind,
       ...(dp.info.event ? { event: eventTitle(dp.info.event) } : {}),

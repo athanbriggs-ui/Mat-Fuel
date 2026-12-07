@@ -1,5 +1,5 @@
 // Scan a food's barcode with the camera (or type the number under it), look it up in USDA's food list or Open Food Facts,
-// and add it to the pantry. Stays open for the next item.
+// and add it to the pantry (stays open for the next item), or hand it to the food log (onFound: closes once it's found).
 import { useEffect, useRef, useState } from 'react';
 import type { PantryCategory, PantryItem } from '../types';
 import { lookupBarcode, type BarcodeFood } from '../lib/ai';
@@ -9,7 +9,7 @@ import { todayIso } from '../lib/schedule';
 
 type Step = { s: 'scan' } | { s: 'looking'; code: string } | { s: 'found'; code: string; food: BarcodeFood } | { s: 'missing'; code: string } | { s: 'error'; code: string; msg: string };
 
-export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (item: PantryItem) => void }) {
+export function ScanSheet({ onClose, onAdd, onFound }: { onClose: () => void; onAdd?: (item: PantryItem) => void; onFound?: (food: BarcodeFood) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [step, setStep] = useState<Step>({ s: 'scan' });
@@ -62,6 +62,11 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
     setStep({ s: 'looking', code });
     try {
       const food = await lookupBarcode(code);
+      if (onFound) {
+        if (food?.label) { onFound(food); ref.current?.close(); return; }
+        setStep(food ? { s: 'error', code, msg: `${food.name} has no nutrition numbers listed.` } : { s: 'missing', code });
+        return;
+      }
       if (food) {
         setName(food.name); setAmount(''); setCat(guessCategory(food.name));
         setStep({ s: 'found', code, food });
@@ -78,7 +83,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
 
   const add = (food?: BarcodeFood, code?: string) => {
     const n = name.trim();
-    if (!n) return;
+    if (!n || !onAdd) return;
     onAdd({
       id: pantryId(), name: n.slice(0, 60), category: cat === 'other' ? guessCategory(n) : cat, source: food ? 'scan' : 'typed', added: todayIso(),
       ...(amount.trim() ? { amount: amount.trim().slice(0, 30) } : {}),
@@ -117,7 +122,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
     <dialog ref={ref} className="sheet scan" aria-labelledby="scan-h" onClose={onClose}>
       <div className="sheet-head">
         <div>
-          <h2 id="scan-h">Scan a barcode</h2>
+          <h2 id="scan-h">{onFound ? 'Scan what you ate' : 'Scan a barcode'}</h2>
           <p className="sub">Looks the food up in USDA’s FoodData Central, then Open Food Facts.</p>
         </div>
         <button type="button" className="btn ghost sm" onClick={() => ref.current?.close()}>Done</button>
@@ -161,7 +166,19 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
         </div>
       )}
 
-      {(step.s === 'missing' || step.s === 'error') && (
+      {onFound && (step.s === 'missing' || step.s === 'error') && (
+        <div className="scan-result">
+          <p className={step.s === 'error' ? 'err' : 'notice warn'} role="alert">
+            {step.s === 'error' ? `${step.msg} ` : `USDA and Open Food Facts don’t have ${step.code}. `}Search for it by name, or type the numbers from the label.
+          </p>
+          <div className="row2">
+            <button type="button" className="btn ghost" onClick={() => setStep({ s: 'scan' })}>Scan again</button>
+            <button type="button" className="btn primary" onClick={() => ref.current?.close()}>Back to logging</button>
+          </div>
+        </div>
+      )}
+
+      {!onFound && (step.s === 'missing' || step.s === 'error') && (
         <div className="scan-result">
           <p className={step.s === 'error' ? 'err' : 'notice warn'} role="alert">
             {step.s === 'error' ? `${step.msg} ` : `USDA and Open Food Facts don’t have ${step.code}. `}Add it by name instead:

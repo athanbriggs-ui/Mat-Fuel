@@ -405,3 +405,45 @@ describe('allowed sites', () => {
     expect((await worker.fetch(new Request('https://w.example/', { headers: { Origin: 'https://evil.example' } }), e)).status).toBe(403);
   });
 });
+
+describe('food search by name (USDA, then Open Food Facts)', () => {
+  const generic = {
+    fdcId: 1, dataType: 'Survey (FNDDS)', description: 'BANANA, RAW',
+    foodNutrients: [{ nutrientId: 1003, value: 1.09 }, { nutrientId: 1005, value: 22.8 }, { nutrientId: 1004, value: 0.33 }, { nutrientId: 1008, value: 89 }, { nutrientId: 1079, value: 2.6 }, { nutrientId: 1093, value: 1 }],
+    foodMeasures: [{ disseminationText: '1 medium (7" to 7-7/8" long)', gramWeight: 118 }, { disseminationText: 'Quantity not specified', gramWeight: 118 }],
+  };
+  const brand = {
+    fdcId: 2, dataType: 'Branded', description: 'BANANA CHIPS', brandName: 'SNACKCO', servingSize: 30, servingSizeUnit: 'g',
+    foodNutrients: [{ nutrientId: 1003, value: 3.3 }, { nutrientId: 1005, value: 60 }, { nutrientId: 1004, value: 33 }, { nutrientId: 1008, value: 520 }],
+  };
+  const offProduct = { product_name: 'Banana bread', brands: 'Bakery', code: '123', serving_size: '1 slice (60 g)', serving_quantity: 60,
+    nutriments: { proteins_100g: 5, carbohydrates_100g: 50, fat_100g: 10, 'energy-kcal_100g': 310 } };
+  const fake = (usda: object[], usdaStatus = 200) => vi.fn(async (url: string) => url.includes('openfoodfacts')
+    ? new Response(JSON.stringify({ products: [offProduct] }), { status: 200 })
+    : new Response(JSON.stringify({ foods: usda }), { status: usdaStatus }));
+
+  it('everyday foods come first, per 100 g with their measures; brands per serving', async () => {
+    const f = fake([brand, generic]);
+    const r = await worker.fetch(post('/search', { q: 'banana' }), env, undefined, f as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+    const { foods } = await r.json();
+    expect(foods[0]).toMatchObject({ name: 'Banana, raw', serving: '100 g', source: 'USDA', label: { P: 1.1, C: 22.8, F: 0.3, kcal: 89, fiber: 2.6, Na: 1, grams: 100 } });
+    expect(foods[0].measures).toEqual([{ text: '1 medium (7" to 7-7/8" long)', grams: 118 }]);
+    expect(foods[1]).toMatchObject({ name: 'Banana Chips', brand: 'Snackco', label: { P: 1, C: 18, F: 9.9, grams: 30 } });
+    expect(foods.some((x: { name: string }) => x.name === 'Banana bread')).toBe(true);   // USDA had few: Open Food Facts too
+    const usdaUrl = String(f.mock.calls[0][0]);
+    expect(usdaUrl).toMatch(/foods\/search/);
+    expect(decodeURIComponent(usdaUrl)).toMatch(/dataType=Survey \(FNDDS\),Foundation,SR Legacy,Branded/);
+  });
+  it('needs no team code, and needs at least 2 letters', async () => {
+    expect((await worker.fetch(post('/search', { q: 'b' }), env)).status).toBe(400);
+    const r = await worker.fetch(post('/search', { q: 'chicken breast', code: 'wrong' }), env, undefined, fake([generic]) as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+  });
+  it('USDA down: Open Food Facts alone; both down: a 502', async () => {
+    const r = await worker.fetch(post('/search', { q: 'banana bread' }), env, undefined, fake([], 500) as unknown as typeof fetch);
+    expect((await r.json()).foods[0]).toMatchObject({ name: 'Banana bread', source: 'Open Food Facts' });
+    const down = vi.fn(async () => new Response('', { status: 500 }));
+    expect((await worker.fetch(post('/search', { q: 'zzz nothing' }), env, undefined, down as unknown as typeof fetch)).status).toBe(502);
+  });
+});

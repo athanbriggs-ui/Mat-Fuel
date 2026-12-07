@@ -1,7 +1,8 @@
 // MatFuel team server, for Cloudflare Workers (the free plan is plenty). Two jobs:
 // 1. AI meal ideas. It keeps the Gemini key secret, checks the team code, builds the meal prompt itself and checks
 //    every answer, so the key can only be used for meals: new options (/options) and counting a typed meal (/estimate).
-// 2. The pantry. A scanned barcode is looked up in USDA FoodData Central, then Open Food Facts (/food); Gemini turns a typed list or
+// 2. Foods. A scanned barcode is looked up in USDA FoodData Central, then Open Food Facts (/food), and so is a food typed by name
+//    when a wrestler logs what they ate (/search). Gemini turns a typed list or
 //    photos of shelves into pantry items (/pantry). Meal ideas can be limited to what's in the pantry.
 // 3. The coach's view. Wrestlers who turn on "Share with my coach" send their log (/sync) or take it back (/forget);
 //    the coach reads everyone's with a separate coach code (/coach). Nothing is shared unless a wrestler turns it on.
@@ -15,13 +16,13 @@
 //                            (leave unset while testing to allow any site)
 //   GEMINI_MODEL     Text    optional, default gemini-flash-latest
 //   HOURLY_LIMIT     Text    optional, AI requests per hour from one connection, default 60
-//   FDC_KEY          Secret  free USDA FoodData Central key from api.data.gov, for barcode lookups
+//   FDC_KEY          Secret  free USDA FoodData Central key from api.data.gov, for barcode lookups and food search
 //                            (without it the shared DEMO_KEY is used, which runs out fast)
 // And under Settings → Bindings: a D1 database bound as DB (for the coach view; see README).
 //
 // The same file runs the local dev server (`npm run dev` with GEMINI_API_KEY in .env.local).
 
-const VERSION = 'v1.1';
+const VERSION = 'v1.2';
 const DEFAULT_MODEL = 'gemini-flash-latest';
 const MODELS = new Set(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite',
   'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']);
@@ -497,6 +498,69 @@ async function lookupUsda(upc, env, fetcher){
   return food;
 }
 
+// Food search by name, for logging what was eaten: USDA's food lists first (everyday foods, then brands), then Open Food Facts.
+const OFF_SEARCH = 'https://world.openfoodfacts.org/cgi/search.pl';
+const searchCache = new Map();
+
+/** One USDA search hit → a food: branded foods per serving (from the label), everyday foods per 100 g with their common measures. */
+export function usdaSearchFood(f){
+  if (f.dataType === 'Branded') return {...usdaFood(f, null), source: 'USDA'};
+  const v = id => { const x = nutrient(f, id); return x != null && Number.isFinite(x) && x >= 0 ? x : null; };
+  const P = v(1003), C = v(1005), F = v(1004);
+  if (P == null || C == null || F == null) return null;
+  const kcal = v(1008) ?? v(2047) ?? v(2048);
+  const Fb = v(1079), Na = v(1093);
+  const measures = (Array.isArray(f.foodMeasures) ? f.foodMeasures : [])
+    .map(m => ({text: str(m.disseminationText || '', 30), grams: r1(Number(m.gramWeight))}))
+    .filter(m => m.text && m.grams > 0 && m.grams < 2000 && !/^quantity not specified$/i.test(m.text))
+    .slice(0, 5);
+  return {
+    name: str(f.description.charAt(0) + f.description.slice(1).toLowerCase(), 60), brand: '', upc: '', fdcId: f.fdcId, serving: '100 g', source: 'USDA',
+    label: {P: r1(P), C: r1(C), F: r1(F), kcal: Math.round(kcal != null ? kcal : 4 * P + 4 * C + 9 * F), ...(Fb != null ? {fiber: r1(Fb)} : {}), ...(Na != null ? {Na: Math.round(Na)} : {}), grams: 100},
+    ...(measures.length ? {measures} : {}),
+  };
+}
+
+async function searchUsda(q, env, fetcher){
+  const key = env.FDC_KEY || 'DEMO_KEY';
+  const types = encodeURIComponent('Survey (FNDDS),Foundation,SR Legacy,Branded');
+  const r = await fetcher(`${FDC}/foods/search?api_key=${encodeURIComponent(key)}&dataType=${types}&pageSize=25&query=${encodeURIComponent(q)}`, {headers: {Accept: 'application/json'}});
+  if (r.status === 429) throw Object.assign(new Error('rate'), {status: 429});
+  if (!r.ok) throw Object.assign(new Error('usda'), {status: 502});
+  const j = await r.json();
+  const hits = (j && Array.isArray(j.foods) ? j.foods : []).filter(f => f && typeof f.description === 'string');
+  // everyday foods first, then brands, each in USDA's order
+  const rank = f => (f.dataType === 'Branded' ? 1 : 0);
+  return hits.sort((a, b) => rank(a) - rank(b)).map(usdaSearchFood).filter(f => f && f.name && f.label);
+}
+
+async function searchOff(q, fetcher){
+  const r = await fetcher(`${OFF_SEARCH}?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
+    {headers: {Accept: 'application/json', 'User-Agent': 'MatFuel/1.0 (team meal planner)'}});
+  if (r.status === 429) throw Object.assign(new Error('rate'), {status: 429});
+  if (!r.ok) throw Object.assign(new Error('off'), {status: 502});
+  const j = await r.json();
+  return (j && Array.isArray(j.products) ? j.products : []).map(p => offFood(p, '')).filter(f => f.name && f.label);
+}
+
+/** Up to 15 foods for a name: USDA, topped up from Open Food Facts when USDA has few. Throws only when nothing could be searched. */
+export async function searchFoods(q, env, fetcher){
+  const k = q.toLowerCase();
+  if (searchCache.has(k)) return searchCache.get(k);
+  let out = [], err = null;
+  try { out = await searchUsda(q, env, fetcher); } catch (e) { err = e; }
+  if (out.length < 6){
+    try { out = [...out, ...await searchOff(q, fetcher)]; err = null; } catch (e) { if (out.length) err = null; else err = err || e; }
+  }
+  if (err && !out.length) throw err;
+  const seen = new Set();
+  out = out.filter(f => { const id = `${f.name}|${f.brand}`.toLowerCase(); if (seen.has(id)) return false; seen.add(id); return true; }).slice(0, 15)
+    .map(({fdcId: _id, ...f}) => f);
+  if (searchCache.size > 1000) searchCache.clear();
+  searchCache.set(k, out);
+  return out;
+}
+
 // ---------- coach view ----------
 
 /** Where shared logs live: the D1 database bound as DB (or env.STORE, an in-memory stand-in for dev and tests). */
@@ -601,13 +665,13 @@ export default {
 
     if (req.method === 'GET' && path === '/') return json(200, {ok: true, app: 'matfuel-ai', version: VERSION, needsCode: !!env.TEAM_CODE,
       ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE), coach: !!env.COACH_CODE}, h);
-    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/sync', '/forget', '/coach', '/coach/remove'];
+    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/search', '/sync', '/forget', '/coach', '/coach/remove'];
     if (req.method !== 'POST' || !ROUTES.includes(path)) return json(404, {error: 'Not found.'}, h);
     const ai = path === '/options' || path === '/estimate' || path === '/pantry';
     if (ai && !env.GEMINI_KEY) return json(503, {error: 'The team server has no Gemini key yet.'}, h);
 
     // AI calls cost Gemini requests; sharing and coach calls are cheap but still capped (wrong coach codes count too)
-    const bucket = ai ? 'ai' : path.startsWith('/coach') ? 'coach' : path === '/food' ? 'food' : 'log';
+    const bucket = ai ? 'ai' : path.startsWith('/coach') ? 'coach' : path === '/food' || path === '/search' ? 'food' : 'log';
     const limit = {ai: Number(env.HOURLY_LIMIT) || 60, coach: 30, food: 300, log: 600}[bucket];
     if (rateLimited(req, env, bucket, limit))
       return json(429, {error: 'Too many requests from this connection. Try again later.'}, h);
@@ -627,6 +691,17 @@ export default {
       } catch (e) {
         return e.status === 429 ? json(429, {error: 'The food lookup is busy. Try again in a bit, or add it by name.'}, h)
           : json(502, {error: 'Couldn’t reach the food lists. Try again, or add it by name.'}, h);
+      }
+    }
+    // food search by name, for logging what was eaten: public lists too, so no team code
+    if (path === '/search'){
+      const q = str(b && b.q, 60);
+      if (q.length < 2) return json(400, {error: 'Type at least 2 letters.'}, h);
+      try {
+        return json(200, {foods: await searchFoods(q, env, fetcher)}, h);
+      } catch (e) {
+        return e.status === 429 ? json(429, {error: 'The food search is busy. Try again in a bit, or enter the numbers yourself.'}, h)
+          : json(502, {error: 'Couldn’t reach the food lists. Try again, or enter the numbers yourself.'}, h);
       }
     }
     if (env.TEAM_CODE && !same(String(b && b.code || '').trim().toUpperCase(), String(env.TEAM_CODE).trim().toUpperCase()))

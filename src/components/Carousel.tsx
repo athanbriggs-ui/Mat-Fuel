@@ -8,22 +8,20 @@ const r0 = (n: number) => Math.round(n);
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-function OptionCard({ o, on, onPick, seasonId, onSeason }: {
-  o: ShownOption; on: boolean; onPick: () => void; seasonId?: string; onSeason?: (id: string) => void;
+/** One meal idea. Two separate buttons: plan it (for later) and ate this (counts now). */
+function OptionCard({ o, on, ate, canEat, onPlan, onAte, seasonId, onSeason }: {
+  o: ShownOption; on: boolean; ate: boolean; canEat: boolean; onPlan: () => void; onAte: () => void; seasonId?: string; onSeason?: (id: string) => void;
 }) {
   const m = o.macros;
   const id = useId();
   const list = seasoningsFor(o);
   const chosen = list.find(x => x.id === seasonId);
-  // the seasoning picker sits inside the card: its taps and keys shouldn't pick the card
-  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const state = on && ate ? 'Eaten' : on ? 'Planned' : '';
   return (
-    <div role="button" tabIndex={0} className="opt" aria-pressed={on} onClick={onPick} aria-describedby={`${id}-i ${id}-w`}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } }}
-      aria-label={`${o.name}: ${r0(m.P)} g protein, ${r0(m.C)} g carbs, ${r0(m.F)} g fat, ${r0(m.kcal)} calories${on ? ', picked' : ''}`}>
+    <div className={`opt${on ? ' on' : ''}${on && ate ? ' ate' : ''}`} role="group" aria-labelledby={`${id}-n`} aria-describedby={`${id}-i ${id}-w`}>
       <span className="opt-top">
-        <span className="opt-name">{o.name}</span>
-        <span className="check"><Check /></span>
+        <span className="opt-name" id={`${id}-n`}>{o.name}</span>
+        {state && <span className="opt-state"><Check />{state}</span>}
       </span>
       {(o.source !== 'library' || o.pantry) && (
         <span className="opt-src">
@@ -42,7 +40,7 @@ function OptionCard({ o, on, onPick, seasonId, onSeason }: {
       {o.detail?.some(d => d.brand) && (
         <span className="opt-brand">Uses your {[...new Set(o.detail.filter(d => d.brand).map(d => d.brand))].join(', ')} label</span>
       )}
-      <details className="opt-more" onClick={stop} onKeyDown={stop}>
+      <details className="opt-more">
         <summary>Nutrition details{o.fiber != null || o.Na != null ? <span className="tnum"> · fiber {r1(o.fiber ?? 0)} g · sodium {fmt(o.Na ?? 0)} mg</span> : null}</summary>
         <dl className="nut tnum">
           <div><dt>Calories</dt><dd>{r0(m.kcal)}</dd></div>
@@ -66,7 +64,7 @@ function OptionCard({ o, on, onPick, seasonId, onSeason }: {
         <p className="fine">{o.source === 'library' ? 'Built-in foods use typical US label values, cooked without added salt; your pantry’s labels replace them.' : 'Estimated by Gemini or from what you typed.'} Seasoning adds a little sodium if it has salt or soy sauce.</p>
       </details>
       {onSeason && (
-        <span className="season" onClick={stop} onKeyDown={stop}>
+        <span className="season">
           <label htmlFor={`${id}-s`}>Seasoning</label>
           <select id={`${id}-s`} value={chosen?.id ?? ''} onChange={e => onSeason(e.target.value)}>
             <option value="">Plain, or pick a flavor…</option>
@@ -76,16 +74,24 @@ function OptionCard({ o, on, onPick, seasonId, onSeason }: {
         </span>
       )}
       <p className="opt-why" id={`${id}-w`}><b>Why it works:</b> {o.why}</p>
+      <span className={`opt-acts${canEat ? '' : ' one'}`}>
+        <button type="button" className={`btn ${on && !ate ? 'pop' : 'ghost'} sm`} aria-pressed={on && !ate} onClick={onPlan}
+          aria-label={on && !ate ? `Planned: ${o.name}. Tap to un-plan` : `Plan it: ${o.name}`}>{on && !ate ? 'Planned' : 'Plan it'}</button>
+        {canEat && (
+          <button type="button" className={`btn ${on && ate ? 'primary' : 'ghost'} sm`} aria-pressed={on && ate} onClick={onAte}
+            aria-label={on && ate ? `Ate this: ${o.name}. Tap to undo` : `Ate this: ${o.name}`}><Check />Ate this</button>
+        )}
+      </span>
     </div>
   );
 }
 
 /**
- * Native swipe carousel (scroll-snap). Picking a card never moves it; it re-centers only when it first
+ * Native swipe carousel (scroll-snap). Planning a card never moves it; it re-centers only when it first
  * mounts (page load, tab switch) or when its cards are swapped (resetKey changes).
  */
-export function Carousel({ options, selected, onPick, label, resetKey, season, onSeason }: {
-  options: ShownOption[]; selected?: string; onPick: (key: string) => void; label: string; resetKey: string;
+export function Carousel({ options, selected, ate = false, canEat = true, onPlan, onAte, label, resetKey, season, onSeason }: {
+  options: ShownOption[]; selected?: string; ate?: boolean; canEat?: boolean; onPlan: (key: string) => void; onAte: (key: string) => void; label: string; resetKey: string;
   season?: Record<string, string>; onSeason?: (key: string, id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -134,7 +140,7 @@ export function Carousel({ options, selected, onPick, label, resetKey, season, o
   return (
     <div className="cwrap">
       <div className="carousel" ref={ref} role="group" aria-roledescription="carousel" aria-label={label}>
-        {options.map(o => <OptionCard key={o.key} o={o} on={o.key === selected} onPick={() => onPick(o.key)}
+        {options.map(o => <OptionCard key={o.key} o={o} on={o.key === selected} ate={ate} canEat={canEat} onPlan={() => onPlan(o.key)} onAte={() => onAte(o.key)}
           seasonId={season?.[o.key]} onSeason={onSeason && (id => onSeason(o.key, id))} />)}
       </div>
       {n > 1 && (

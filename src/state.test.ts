@@ -1,9 +1,10 @@
+import { emptySched } from './lib/mysched';
 import { describe, expect, it } from 'vitest';
-import { prune, reducer, type AppState } from './state';
+import { prune, readDay, reducer, type AppState } from './state';
 import { emptyProfile } from './lib/profile';
 import type { AiOption } from './types';
 
-const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '' });
+const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true });
 const meal: AiOption = { key: 'my:a1', name: 'Burrito bowl', lines: ['6 oz chicken', '1 cup rice'], P: 56, C: 45, F: 6, why: 'Your own meal.' };
 
 describe('own meals', () => {
@@ -61,5 +62,57 @@ describe('weigh-ins and the flex day', () => {
   it('moves the flex day for one week', () => {
     const s = reducer(base(), { type: 'flex', week: '2026-12-06', day: '2026-12-11' });
     expect(s.flex).toEqual({ '2026-12-06': '2026-12-11' });
+  });
+});
+
+describe('planned and eaten', () => {
+  const d = '2026-12-05';
+  it('planning a meal doesn’t mark it eaten; "Ate this" does, and tapping again undoes it', () => {
+    let s = reducer(base(), { type: 'plan', day: d, slot: 'brk', key: 'lib:b1' });
+    expect(s.days[d].sel.brk).toBe('lib:b1');
+    expect(s.days[d].ate.brk).toBeUndefined();
+    s = reducer(s, { type: 'ate', day: d, slot: 'brk' });
+    expect(s.days[d].ate.brk).toBe(true);
+    s = reducer(s, { type: 'ate', day: d, slot: 'brk' });
+    expect(s.days[d].ate.brk).toBeUndefined();
+    expect(s.days[d].sel.brk).toBe('lib:b1');
+  });
+  it('eating a different option swaps it in; planning again resets eaten', () => {
+    let s = reducer(base(), { type: 'plan', day: d, slot: 'brk', key: 'lib:b1' });
+    s = reducer(s, { type: 'ate', day: d, slot: 'brk', key: 'lib:b2' });
+    expect(s.days[d]).toMatchObject({ sel: { brk: 'lib:b2' }, ate: { brk: true } });
+    s = reducer(s, { type: 'plan', day: d, slot: 'brk', key: 'lib:b3' });
+    expect(s.days[d]).toMatchObject({ sel: { brk: 'lib:b3' }, ate: {} });
+    s = reducer(s, { type: 'plan', day: d, slot: 'brk', key: 'lib:b3' });
+    expect(s.days[d].sel.brk).toBeUndefined();
+  });
+  it('"Ate this" with nothing planned does nothing', () => {
+    const s = reducer(base(), { type: 'ate', day: d, slot: 'brk' });
+    expect(s.days[d]).toBeUndefined();
+  });
+  it('logged foods add up per meal and remember recent foods', () => {
+    const food = { id: 'f1', name: 'Banana', amount: '1 medium', P: 1, C: 27, F: 0, kcal: 105, src: 'food' as const };
+    let s = reducer(base(), { type: 'logFood', day: d, slot: 'pre', food });
+    s = reducer(s, { type: 'logFood', day: d, slot: 'pre', food: { ...food, id: 'f2' } });
+    expect(s.days[d].foods.pre).toHaveLength(2);
+    expect(s.recent).toHaveLength(1);
+    s = reducer(s, { type: 'unlogFood', day: d, slot: 'pre', id: 'f1' });
+    expect(s.days[d].foods.pre.map(f => f.id)).toEqual(['f2']);
+    s = reducer(s, { type: 'resetDay', day: d });
+    expect(s.days[d].foods).toEqual({});
+  });
+  it('older saves: picks on past days count as eaten, future picks stay planned', () => {
+    const past = readDay({ sel: { brk: 'lib:b1' }, water: 8, shown: {}, off: {} } as never, '2026-12-01', '2026-12-05');
+    const future = readDay({ sel: { brk: 'lib:b1' }, water: 0, shown: {}, off: {} } as never, '2026-12-08', '2026-12-05');
+    expect(past.ate).toEqual({ brk: true });
+    expect(future.ate).toEqual({});
+    expect(past.foods).toEqual({});
+  });
+  it('streak days are kept once', () => {
+    let s = reducer(base(), { type: 'done', day: d, on: true });
+    s = reducer(s, { type: 'done', day: d, on: true });
+    expect(s.done).toEqual([d]);
+    s = reducer(s, { type: 'done', day: d, on: false });
+    expect(s.done).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 // Everything from onboarding plus the numbers behind the plan, all editable.
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import type { Profile } from '../types';
 import type { Theme } from '../state';
 import { clampSplit, computeTargets } from '../lib/profile';
@@ -16,10 +16,14 @@ type NumKey = 'kcal' | 'P' | 'C' | 'F' | 'waterOz';
 const LIMITS: Record<NumKey, [number, number]> = { kcal: [RULES.kcalFloor, 6000], P: [40, 300], C: [50, 800], F: [20, 200], waterOz: [32, 250] };
 const toStr = (n: number | undefined) => (n == null ? '' : String(n));
 
-export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOver, shareStatus }: {
+export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOver, shareStatus, focus }: {
   profile: Profile; onSave: (p: Profile) => void; onBack: () => void; theme: Theme; onTheme: (t: Theme) => void; onStartOver: () => void;
-  shareStatus: { at?: string; err?: string };
+  shareStatus: { at?: string; err?: string }; focus?: string;   // the section to open on (its heading's id)
 }) {
+  useEffect(() => {
+    const el = focus ? document.getElementById(focus) : null;
+    if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo({ top: 0 });
+  }, [focus]);
   const [p, setP] = useState<Profile>(profile);
   const [w, setW] = useState<WeightDraft>(weightDraft(profile));
   const [nums, setNums] = useState<Record<NumKey, string>>({
@@ -65,8 +69,8 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
   return (
     <main className="app no-bar">
       <div className="pnav top">
-        <button type="button" className="iconbtn" aria-label="Back to the plan" onClick={back}><Left /></button>
-        <h1>Profile</h1>
+        <button type="button" className="iconbtn" aria-label="Back to Me" onClick={back}><Left /></button>
+        <h1>My plan</h1>
       </div>
       {leaveArmed && dirty && <p className="notice warn" role="alert">You have changes that aren’t saved. Tap back again to leave without them, or tap Save changes.</p>}
 
@@ -120,12 +124,12 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
         <ReminderEditor value={p.reminders} onChange={reminders => setP({ ...p, reminders })} />
       </section>
 
-      <section className="psec" aria-label="AI meal ideas">
+      <section className="psec" aria-label="AI meal ideas" id="ps-ai">
         <AiBox value={p.ai} onChange={ai => setP({ ...p, ai })} />
       </section>
 
       {shareAvailable() && (
-        <section className="psec" aria-labelledby="ps-share">
+        <section className="psec" aria-labelledby="ps-share" id="ps-share-sec">
           <ShareBox value={p.share} onChange={share => setP({ ...p, share })} teamCode={p.ai.code} saved={profile.share} status={shareStatus} />
         </section>
       )}

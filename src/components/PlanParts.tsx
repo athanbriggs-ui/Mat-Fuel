@@ -70,19 +70,21 @@ function MacroRow({ label, cls, actual, target, unit, b = band(target), note }: 
 
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 
-export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, extras, lowFiber }: {
-  totals: Macros; target: Macros; timing: CarbTiming | null; phase: { before: number; after: number }; bigCut: boolean; onReset: () => void;
-  extras?: { fiber: number; Na: number; missing: number; any: boolean }; lowFiber?: boolean;
+export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, extras, lowFiber, title = 'Today\'s totals', bare }: {
+  totals: Macros; target: Macros; timing: CarbTiming | null; phase: { before: number; after: number }; bigCut: boolean; onReset?: () => void;
+  extras?: { fiber: number; Na: number; missing: number; any: boolean }; lowFiber?: boolean; title?: string; bare?: boolean;
 }) {
   const pb = proteinBand(target.P, bigCut);
   const left = target.kcal - totals.kcal;
   return (
-    <section className="sec" aria-labelledby="totals-h">
-      <div className="sec-head">
-        <h2 className="h" id="totals-h">Today's totals</h2>
-        <button type="button" className="linkbtn" onClick={onReset}>Reset day</button>
-      </div>
-      <p className="big tnum"><b>{fmt(totals.kcal)}</b><span>of {fmt(target.kcal)} kcal · {left >= 0 ? `${fmt(left)} left` : `${fmt(-left)} over`}</span></p>
+    <section className="sec" aria-labelledby={bare ? undefined : 'totals-h'} aria-label={bare ? title : undefined}>
+      {!bare && (
+        <div className="sec-head">
+          <h2 className="h" id="totals-h">{title}</h2>
+          {onReset && <button type="button" className="linkbtn" onClick={onReset}>Reset day</button>}
+        </div>
+      )}
+      {!bare && <p className="big tnum"><b>{fmt(totals.kcal)}</b><span>of {fmt(target.kcal)} kcal · {left >= 0 ? `${fmt(left)} left` : `${fmt(-left)} over`}</span></p>}
       <div className="mrows">
         <MacroRow label="Calories" cls="m-kcal" actual={totals.kcal} target={target.kcal} unit="" />
         <MacroRow label="Protein" cls="m-protein" actual={totals.P} target={target.P} unit=" g" b={pb}
@@ -98,7 +100,7 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, ext
           </p>
           <p className="fine">
             {lowFiber ? 'Low-fiber day: this number should stay well under a normal day’s. ' : ''}
-            Keep salt normal; don’t cut it before weigh-in.{extras.missing ? ` ${extras.missing} picked meal${extras.missing > 1 ? 's don’t' : ' doesn’t'} have fiber and sodium numbers, so ${extras.missing > 1 ? 'they aren’t' : 'it isn’t'} counted.` : ''}
+            Keep salt normal; don’t cut it before weigh-in.{extras.missing ? ` ${extras.missing} eaten meal${extras.missing > 1 ? 's don’t' : ' doesn’t'} have fiber and sodium numbers, so ${extras.missing > 1 ? 'they aren’t' : 'it isn’t'} counted.` : ''}
           </p>
         </div>
       )}
@@ -125,9 +127,9 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, ext
   );
 }
 
-export function MealSection({ dayId, slot, options: given, selected, onPick, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
-  dayId: string; slot: ScaledSlot; options: ShownOption[]; selected?: string;
-  onPick: (key: string) => void; onRecycle: () => void; onCustom: () => void; busy: boolean; msg?: string; canAi: boolean;
+export function MealSection({ dayId, slot, options: given, selected, ate, canEat, onPlan, onAte, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
+  dayId: string; slot: ScaledSlot; options: ShownOption[]; selected?: string; ate: boolean; canEat: boolean;
+  onPlan: (key: string) => void; onAte: (key: string) => void; onRecycle: () => void; onCustom: () => void; busy: boolean; msg?: string; canAi: boolean;
   pantryOnly?: boolean; onAnyFood?: () => void;
   season?: Record<string, string>; onSeason?: (key: string, id: string) => void;
 }) {
@@ -139,7 +141,7 @@ export function MealSection({ dayId, slot, options: given, selected, onPick, onR
       <div className="meal-head">
         <div>
           <h3 className="meal-title" id={headId}>{slot.label}</h3>
-          <span className="meal-time">{slot.time}</span>
+          <span className="meal-time">{slot.time}{slot.at ? ` · ${slot.at}` : ''}</span>
         </div>
         <button type="button" className={`btn ghost sm recycle${busy ? ' busy' : ''}`} onClick={onRecycle} disabled={busy}
           aria-label={`New options for ${slot.label}`}>
@@ -154,7 +156,7 @@ export function MealSection({ dayId, slot, options: given, selected, onPick, onR
       </div>
       <p className="meal-why"><b>Why this meal:</b> {slot.why}</p>
       {options.length > 0
-        ? <Carousel options={options} selected={selected} onPick={onPick} season={season} onSeason={onSeason} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
+        ? <Carousel options={options} selected={selected} ate={ate} canEat={canEat} onPlan={onPlan} onAte={onAte} season={season} onSeason={onSeason} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
         : pantryOnly
           ? <p className="notice warn meal-msg">Nothing in your pantry makes this meal yet. {canAi ? 'Tap New options to ask Gemini for one from your pantry, add' : 'Add'} foods in Pantry, or{' '}
               <button type="button" className="linkbtn inline" onClick={onAnyFood}>show ideas with any foods</button>.</p>

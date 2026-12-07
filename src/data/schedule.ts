@@ -13,7 +13,11 @@ export interface TeamEvent {
   home?: boolean;
   /** Weigh-in time per day. Left out: after school on a weekday, in the morning on a weekend or a tournament's later days. */
   weighIn?: WeighIn[];
+  /** Weigh-in clock time per day ("HH:MM", or "" for not known), when the wrestler set it. Before noon counts as a morning weigh-in. */
+  weighTimes?: string[];
   note?: string;
+  id?: string;            // set on the events the app works with: "t:<start>" for the team's, "m:…" for the wrestler's own
+  mine?: boolean;         // an event the wrestler added
 }
 
 export const SEASON = '2026–27';
