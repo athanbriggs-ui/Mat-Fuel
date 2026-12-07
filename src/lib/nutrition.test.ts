@@ -81,3 +81,18 @@ describe('meals that came without fiber and sodium', () => {
     expect(resolve('ai:y', slot, plan, ai)!.estimated).toBeUndefined();
   });
 });
+
+describe('the day adds up logged foods too', () => {
+  it('a logged food without fiber or sodium is counted from the food list when it is on it', async () => {
+    const { planDay, eaten } = await import('./dayplan');
+    const { emptyProfile } = await import('./profile');
+    const prof = { ...emptyProfile(), weight: 145, goalWeight: 141 };
+    const dp = planDay('2026-12-07', prof);
+    const s = dp.slots[0].id;
+    const e = eaten(dp, { sel: {}, foods: { [s]: [
+      { id: 'a', name: 'banana', amount: '1 medium', P: 1, C: 27, F: 0, kcal: 112, src: 'quick' },
+      { id: 'b', name: 'Mystery bar', amount: '', P: 10, C: 20, F: 5, kcal: 165, src: 'quick' },
+    ] } } as never, {});
+    expect(e.extras).toMatchObject({ fiber: 3.1, Na: 1, missing: 1, any: true });
+  });
+});

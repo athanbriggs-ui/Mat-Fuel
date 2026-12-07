@@ -1,7 +1,7 @@
 // Today: what kind of day it is, how much fuel is left, and each meal of the day: planned, eaten, or still open.
 // A planned meal counts only once the wrestler eats it and taps "Ate this".
 import type { CarbTiming } from '../lib/calc';
-import { fmt, proteinBand, status } from '../lib/calc';
+import { dayExtras, fmt, proteinBand, status } from '../lib/calc';
 import type { DayPlan, eaten } from '../lib/dayplan';
 import type { DayState } from '../state';
 import type { ShownOption } from '../types';
@@ -26,6 +26,7 @@ export interface DayView {
 }
 
 const r0 = Math.round;
+const r1 = (n: number) => String(Math.round(n * 10) / 10);
 const pct = (a: number, t: number) => `${t > 0 ? Math.min(100, (a / t) * 100) : 0}%`;
 const shift = (iso: string, n: number) => isoDate(addDays(parseDate(iso)!, n));
 const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
@@ -51,6 +52,9 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
   const { date, today, dp, ds, eat, timing, phase, nums } = v;
   const { info, day, slots, lean, targets } = dp;
   const canEat = date <= today;
+  // fiber and sodium of the whole planned day, next to what's been eaten so far
+  const plannedFs = dayExtras(slots, v.planned);
+  const lowFiber = ['t3', 't2', 't1', 'dual', 'match'].includes(day.id);
   const left = eat.target.kcal - eat.totals.kcal;
   const done = (id: string) => !!ds.ate[id] || (ds.foods[id]?.length ?? 0) > 0;
   const next = date === today ? slots.find(sl => !done(sl.id)) : undefined;
@@ -117,11 +121,17 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
           <Mini label="Carbs" cls="m-carbs" a={eat.totals.C} t={eat.target.C} />
           <Mini label="Fat" cls="m-fat" a={eat.totals.F} t={eat.target.F} />
         </div>
+        <p className="fuel-line tnum fuel-fs">
+          <span><b>Fiber</b> {eat.extras.any ? `${r1(eat.extras.fiber)} g` : '0 g'}</span>
+          <span><b>Sodium</b> {eat.extras.any ? `${fmt(eat.extras.Na)} mg` : '0 mg'}</span>
+          {plannedFs.any && <span className="sub">planned day: {r1(plannedFs.fiber)} g · {fmt(plannedFs.Na)} mg</span>}
+        </p>
+        {lowFiber && <p className="fine fs-note">Low-fiber day: keep fiber well under a normal day’s. Keep salt normal; don’t cut it before weigh-in.</p>}
         {timing && <p className="fuel-line tnum"><span>Carbs before practice</span><span><b>{r0(timing.before)}</b> / {r0(phase.before)} g</span></p>}
         <details className="fuel-more">
           <summary>All the numbers</summary>
           <TotalsCard bare title="All the numbers" totals={eat.totals} target={eat.target} timing={timing} phase={phase} bigCut={dp.base.bigCut}
-            extras={eat.extras} lowFiber={['t3', 't2', 't1', 'dual', 'match'].includes(day.id)} />
+            extras={eat.extras} lowFiber={lowFiber} />
         </details>
         <p className="fine">Only meals you’ve eaten count. Planned ones count once you tap <b>Ate this</b>.</p>
       </section>

@@ -19,6 +19,7 @@ export interface Targets {
   maintenance: number; floor: number;
   auto: { kcal: number; P: number; F: number; C: number; waterOz: number };
   clampedKcal: boolean;    // a custom calorie number was under the floor
+  filled: 'C' | 'F' | null; // calories were set along with the macros: this one was worked out to fit them
   pace: Pace;
   bigCut: boolean;         // coming down big: protein may only dip about 4 g under the goal
 }
@@ -67,11 +68,23 @@ export function computeTargets(p: Profile, today = new Date()): Targets {
   const autoP = Math.round(w * RULES.proteinPerLb);
   const P = c.P ?? autoP;
   const autoF = Math.round((kcalIn * RULES.fatShare) / 9);
-  const F = c.F ?? autoF;
+  let F = c.F ?? autoF;
   let autoC = Math.max(0, Math.round((kcalIn - 4 * P - 9 * F) / 4));
   // rounding can land a few calories under the floor: top up with carbs
   if (4 * P + 4 * autoC + 9 * F < floor) autoC += Math.ceil((floor - (4 * P + 4 * autoC + 9 * F)) / 4);
-  const C = c.C ?? autoC;
+  let C = c.C ?? autoC;
+  // calories you set always win: with every macro set too, carbs fill the gap (fat, if carbs are the one you set)
+  let filled: Targets['filled'] = null;
+  if (c.kcal != null && c.C != null) {
+    const fitC = Math.round((kcalIn - 4 * P - 9 * F) / 4);
+    if (c.F != null && fitC >= 0) { if (fitC !== C) filled = 'C'; C = fitC; }
+    else {
+      const fitF = Math.max(0, Math.round((kcalIn - 4 * P - 4 * C) / 9));
+      if (fitF !== F) filled = 'F';
+      F = fitF;
+      if (4 * P + 4 * C + 9 * F < kcalIn - 20) { C = Math.max(0, Math.round((kcalIn - 4 * P - 9 * F) / 4)); filled = 'C'; }
+    }
+  }
   const autoWater = Math.floor((w * RULES.waterPerLb) / 4) * 4;
   const kcal = 4 * P + 4 * C + 9 * F;
 
@@ -88,7 +101,7 @@ export function computeTargets(p: Profile, today = new Date()): Targets {
     kcal, P, C, F,
     waterOz: c.waterOz ?? autoWater,
     split: clampSplit(p.carbSplit),
-    maintenance, floor, clampedKcal,
+    maintenance, floor, clampedKcal, filled,
     auto: { kcal: autoKcal, P: autoP, F: autoF, C: autoC, waterOz: autoWater },
     pace: { ...pc, planLbPerWeek, planDate },
     bigCut: pc.direction === 'lose' && (pc.diff / w) * 100 >= RANGES.bigCutPct,

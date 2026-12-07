@@ -88,7 +88,7 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
           {numField('C', 'Carbs', 'g', t.auto.C)}
           {numField('F', 'Fat', 'g', t.auto.F)}
         </div>
-        <p className="mathline tnum">{t.P}×4 + {t.C}×4 + {t.F}×9 = <b>{fmt(t.kcal)} kcal</b>{nums.C.trim() && nums.kcal.trim() && t.kcal !== Number(nums.kcal) ? ' (calories follow your macros)' : ''}</p>
+        <p className="mathline tnum">{t.P}×4 + {t.C}×4 + {t.F}×9 = <b>{fmt(t.kcal)} kcal</b>{t.filled === 'C' ? ' (carbs set to fit your calories)' : t.filled === 'F' ? ' (fat set to fit your calories)' : ''}</p>
         <p className="fine">The plan never goes under {fmt(t.floor)} calories for you.</p>
       </section>
 

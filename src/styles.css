@@ -643,3 +643,6 @@ button.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
 .whist li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.2em 40px;align-items:center;gap:8px;min-height:44px;font-size:14.5px;border-bottom:1.5px solid var(--line)}
 .wh-ch{font-size:13px;color:var(--muted);text-align:right}
 .wh-ch.down{color:var(--ink);font-weight:700}
+.fuel-fs{flex-wrap:wrap;justify-content:flex-start;gap:6px 16px}
+.fuel-fs .sub{margin-left:auto}
+.fs-note{margin:4px 0 0}

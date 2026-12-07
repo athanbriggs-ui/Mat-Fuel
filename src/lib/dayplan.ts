@@ -4,6 +4,7 @@ import type { AiOption, LoggedFood, Macros, Macros3, Plan, Profile } from '../ty
 import { dayTarget, dayTotals } from './calc';
 import { adjustTargets, roleOf, week, weekStart } from './leniency';
 import { resolve } from './options';
+import { estimateExtras } from './parse';
 import { computeTargets, type Targets } from './profile';
 import { BASE } from '../config';
 import { reference, scaleDay } from './scale';
@@ -65,6 +66,11 @@ export function eaten(p: DayPlan, d: DayLog, pool: Record<string, AiOption>, mea
       extra.P += f.P; extra.C += f.C; extra.F += f.F; extra.kcal += f.kcal; names.push(f.name);
       m.P += f.P / slot.mult; m.C += f.C / slot.mult; m.F += f.F / slot.mult;
       if (f.fiber != null || f.Na != null) { any = true; fiber += f.fiber ?? 0; Na += f.Na ?? 0; }
+      else {
+        // logged without them (quick add, an older log): count them from the food list when the food is on it
+        const e = estimateExtras([[f.amount, f.name].filter(Boolean).join(' ')], mealPlan.foods);
+        if (e.skipped) missing++; else { any = true; fiber += e.fiber; Na += e.Na; }
+      }
     }
     if (names.length) { meals.push(`${slot.label}: ${names.join(', ')}`); count++; bySlot[slot.id] = m; }
   }

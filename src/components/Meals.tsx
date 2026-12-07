@@ -2,7 +2,7 @@
 // Planning a meal doesn't count it: that happens when the wrestler taps "Ate this".
 import type { ReactNode } from 'react';
 import type { AiOption } from '../types';
-import { fmt, kcalOf } from '../lib/calc';
+import { dayExtras, dayTotals, fmt, kcalOf } from '../lib/calc';
 import { addDays, isoDate, parseDate } from '../lib/profile';
 import { dayInfo, KIND_SHORT, niceDate } from '../lib/schedule';
 import { personalize } from '../lib/text';
@@ -40,6 +40,9 @@ export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOn
   const days = Array.from({ length: 7 }, (_, k) => shift(today, k)).filter(d => d <= v.max);
   if (date < today) days.unshift(date);
   const anyBusy = slots.some(sl => busy[`${date}:${sl.id}`]);
+  // the planned day adds up as meals are planned: calories, fiber and sodium
+  const pfs = dayExtras(slots, v.planned);
+  const pk = dayTotals(slots, Object.fromEntries(Object.entries(v.planned).map(([k, o]) => [k, o?.macros]))).kcal;
   return (
     <main className="app tabbed">
       <MealsHead sub="ideas" />
@@ -62,6 +65,12 @@ export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOn
           return <button key={s.id} type="button" className={`chip${st ? ' has' : ''}`} role="radio" aria-checked={s.id === cur.id} aria-pressed={s.id === cur.id} onClick={() => onSlot(s.id)}>{s.label}{st && <small>{st}</small>}</button>;
         })}
       </div>
+
+      {pfs.any && (
+        <p className="fuel-line tnum fuel-fs plan-fs" aria-label="The planned day adds up to">
+          <span><b>Planned day</b></span><span>{fmt(pk)} cal</span><span>fiber {Math.round(pfs.fiber * 10) / 10} g</span><span>sodium {fmt(pfs.Na)} mg</span>
+        </p>
+      )}
 
       {cur && (
         <MealSection key={`${date}:${cur.id}`} dayId={date} slot={{ ...cur, why: personalize(cur.why, v.nums) }} options={v.shown[i]}

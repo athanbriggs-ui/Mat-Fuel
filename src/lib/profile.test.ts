@@ -32,6 +32,21 @@ describe('targets from weight and goal', () => {
     const t = computeTargets(prof({ custom: { P: 140, C: 220, F: 45 } }), today);
     expect([t.P, t.C, t.F, t.kcal]).toEqual([140, 220, 45, 140 * 4 + 220 * 4 + 45 * 9]);
   });
+  it('calories you set win even when every macro is set: carbs fill the gap', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2800, P: 150, C: 250, F: 60 } }), today);
+    expect([t.P, t.F, t.filled]).toEqual([150, 60, 'C']);
+    expect(Math.abs(t.kcal - 2800)).toBeLessThanOrEqual(4);
+  });
+  it('calories and carbs set: fat fills the gap', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2400, P: 150, C: 300 } }), today);
+    expect([t.P, t.C, t.filled]).toEqual([150, 300, 'F']);
+    expect(Math.abs(t.kcal - 2400)).toBeLessThanOrEqual(9);
+  });
+  it('calories, protein and fat set: carbs fill, as before', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2400, P: 150, F: 60 } }), today);
+    expect(Math.abs(t.kcal - 2400)).toBeLessThanOrEqual(4);
+    expect(t.filled).toBeNull();
+  });
   it('gaining adds calories, capped', () => {
     const t = computeTargets(prof({ weight: 150, goalWeight: 160, goalDate: '2027-01-01' }), today);
     expect(t.kcal).toBeGreaterThan(t.maintenance);
