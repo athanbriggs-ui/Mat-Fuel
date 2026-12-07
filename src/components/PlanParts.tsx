@@ -71,9 +71,9 @@ function MacroRow({ label, cls, actual, target, unit, b = band(target), note }: 
 
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 
-export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, extras, lowFiber, title = 'Today\'s totals', bare }: {
+export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, extras, lowFiber, saltMg, title = 'Today\'s totals', bare }: {
   totals: Macros; target: Macros; timing: CarbTiming | null; phase: { before: number; after: number }; bigCut: boolean; onReset?: () => void;
-  extras?: { fiber: number; Na: number; missing: number; any: boolean }; lowFiber?: boolean; title?: string; bare?: boolean;
+  extras?: { fiber: number; Na: number; missing: number; any: boolean }; lowFiber?: boolean; saltMg?: number | null; title?: string; bare?: boolean;
 }) {
   const pb = proteinBand(target.P, bigCut);
   const left = target.kcal - totals.kcal;
@@ -101,7 +101,7 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, ext
           </p>
           <p className="fine">
             {lowFiber ? 'Low-fiber day: this number should stay well under a normal day’s. ' : ''}
-            Keep salt normal; don’t cut it before weigh-in.{extras.missing ? ` ${extras.missing} eaten meal${extras.missing > 1 ? 's don’t' : ' doesn’t'} have fiber and sodium numbers, so ${extras.missing > 1 ? 'they aren’t' : 'it isn’t'} counted.` : ''}
+            {saltMg != null ? `Lower-salt day (your choice): under about ${fmt(saltMg)} mg. Water stays normal.` : 'Keep salt normal.'}{extras.missing ? ` ${extras.missing} eaten meal${extras.missing > 1 ? 's don’t' : ' doesn’t'} have fiber and sodium numbers, so ${extras.missing > 1 ? 'they aren’t' : 'it isn’t'} counted.` : ''}
           </p>
         </div>
       )}

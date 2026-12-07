@@ -29,6 +29,15 @@ describe('request checks', () => {
     expect(p).toMatch(/after-school weigh-in/);
     expect(p).toMatch(/never skipped/);
   });
+  it('salt stays normal unless the athlete opted into the guide\'s salt cut, and only 2 days and 1 day out', () => {
+    expect(buildPrompt(readRequest(body({ day: { id: 't1', title: 'Day before' } })))).toMatch(/Normal salt, normal water/);
+    const p = buildPrompt(readRequest(body({ day: { id: 't1', title: 'Day before', saltCut: 50 } })));
+    expect(p).toMatch(/LOWER SODIUM.*50% less.*under about 1150 mg/);
+    expect(p).toMatch(/Water stays at the normal amount/);
+    expect(p).not.toMatch(/Normal salt/);
+    expect(buildPrompt(readRequest(body({ day: { id: 't3', title: '3 days out', saltCut: 50 } })))).not.toMatch(/LOWER SODIUM/);
+    expect(buildPrompt(readRequest(body({ day: { id: 't1', title: 'Day before', saltCut: 90 } })))).not.toMatch(/LOWER SODIUM/);
+  });
   it('refuses a request with no meals', () => expect(readRequest(body({ slots: [] })).error).toBeTruthy());
   it('the prompt carries the safety and low-fiber rules', () => {
     const p = buildPrompt(readRequest(body()));

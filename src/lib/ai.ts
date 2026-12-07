@@ -1,5 +1,5 @@
 // Talks to the team's AI server (worker/meal-ai.js). The Gemini key lives there, never in the app.
-import { AI_PROXY } from '../config';
+import { AI_PROXY, saltLimit } from '../config';
 import type { AiOption, DayType, Detail, Label, PantryCategory, PantryItem, Profile } from '../types';
 import { pantryForAi } from './pantry';
 import { GOALS } from './profile';
@@ -47,7 +47,7 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
   const j = await post('/options', {
     code: profile.ai.code.trim(),
     profile: { favorites: profile.favorites, avoid: profile.avoid, taste: profile.taste, goals: goalLabels, goalNote: [profile.goalNote, pace].filter(Boolean).join('. ') },
-    day: { id: day.id, title: day.title },
+    day: { id: day.id, title: day.title, ...(saltLimit(day.id, profile.saltCut) != null ? { saltCut: profile.saltCut, sodiumMg: saltLimit(day.id, profile.saltCut) } : {}) },
     ...(pantry.length ? { pantry: { only: profile.pantry.only, items: pantryForAi(pantry) } } : {}),
     slots: asks.map(a => ({
       id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, light: !!a.slot.light, count: a.count, skip: a.skip.slice(0, 12),

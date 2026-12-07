@@ -20,12 +20,14 @@ break it, and whenever one of them fails or is turned off, the app falls back to
 - Also applied from Wrestling Nutrition's two PDFs (the user supplied them): under 5 g fiber a day on T–3, T–2, T–1
   (`LEAD_UP_FIBER`; T–1 options rebuilt from the guide's low-fiber food list), the post-weigh-in refuel card
   (`src/lib/refuel.ts`: water + salt first, 1 g carbs a minute, protein only for 4+ hour waits), and the protein/fat
-  ranges as hints. Deliberately NOT applied: the guide's "lower salt 25–75%" at 48/24 hours and potassium pills; the
-  user's rule is to keep salt normal.
+  ranges as hints, and the guide's OPTIONAL salt cut (25/50/75% less than ~2,300 mg on T–2, T–1 and before an
+  after-school weigh-in): off by default, only when the user turns it on in My plan (`saltCut`, `saltLimit`). Not
+  applied: potassium pills.
 
 ## Other standing rules
 - No personal details, no analytics, no accounts. Secrets live in Cloudflare, never in the repo or chat.
 - Safety: no dehydration, fluid restriction, saunas, sweat suits, laxatives, diuretics, fasting or calories below the
-  plan. Keep salt normal. "Light on the scale" means less food weight, never fewer calories or less water.
+  plan. Salt stays normal unless the wrestler opted into the optional salt cut above; never suggest it otherwise.
+  "Light on the scale" means less food weight, never fewer calories or less water. Water is never cut.
 - Gemini needs the 18+ gate. Coach data is opt-in; the pantry is never sent to the coach.
 - Build the site with `npm run build:docs` (keeps `docs/config.js`). Run `npx vitest run` and `npx tsc -b` first.

@@ -107,7 +107,7 @@ export function emptyProfile(): Profile {
   return {
     favorites: [], avoid: '', taste: 'both', goals: [], goalNote: '',
     weight: 0, goalWeight: 0, goalDate: '',
-    custom: {}, carbSplit: BASE.carbSplit,
+    custom: {}, carbSplit: BASE.carbSplit, saltCut: 0,
     ai: { on: false, adult: false, code: '' },
     leniency: { level: 0, day: 0 },
     reminders: '',
@@ -119,7 +119,7 @@ export function emptyProfile(): Profile {
 /** Fills in fields added after a profile was saved. */
 export const withDefaults = (p: Profile): Profile => {
   const e = emptyProfile();
-  return { ...e, ...p, leniency: { ...e.leniency, ...p.leniency }, share: { ...e.share, ...p.share }, pantry: { ...e.pantry, ...p.pantry }, ai: { ...e.ai, ...p.ai }, custom: p.custom ?? {} };
+  return { ...e, ...p, leniency: { ...e.leniency, ...p.leniency }, share: { ...e.share, ...p.share }, pantry: { ...e.pantry, ...p.pantry }, ai: { ...e.ai, ...p.ai }, custom: p.custom ?? {}, saltCut: [25, 50, 75].includes(Number(p.saltCut)) ? Number(p.saltCut) : 0 };
 };
 
 export const GOALS: { id: string; label: string; sub: string }[] = [

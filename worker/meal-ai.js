@@ -81,6 +81,7 @@ const DAY_RULES = {
 // Before weigh-in (the day before, and breakfast and lunch on an after-school weigh-in day): meals that weigh little
 // for their calories. Less food weight in the gut, never fewer calories and never less water.
 const LIGHT = 'LIGHT ON THE SCALE (before weigh-in): choose foods that weigh little for their calories, such as white bread, bagels, English muffins, pretzels, rice cakes, honey, jam, peanut butter, eggs, small portions of lean meat, deli turkey, tuna, and whey mixed with water. Avoid heavy, watery foods: big bowls of yogurt, cottage cheese, milk, cooked oatmeal or cream of rice, soup, fruit, and large servings of cooked rice, pasta or potatoes. Same calories and macros as given, never less. Water is not limited: the athlete drinks their normal amount. For "grams", count whey as powder; the water to mix it is part of their normal water.';
+const SALT_DAYS = ['t2', 't1', 'dual'];
 const MAX_LIGHT = 75;   // grams of food per 100 calories, at most, for a light meal
 export const isLight = (dayId, s) => !!s.light || dayId === 't1' || (dayId === 'dual' && (s.id === 'brk' || s.id === 'lun'));
 
@@ -126,6 +127,8 @@ export function readRequest(b){
   };
   const d = b.day || {};
   const day = {id: str(d.id, 20), title: str(d.title, 60)};
+  // optional salt cut the athlete turned on (A Wrestler's Guide to Making Weight): only 25/50/75%, only 2 days and 1 day before weigh-in
+  if ([25, 50, 75].includes(d.saltCut) && SALT_DAYS.includes(day.id)) { day.saltCut = d.saltCut; day.sodiumMg = Math.round(2300 * (100 - d.saltCut) / 100 / 50) * 50; }
   const slots = (Array.isArray(b.slots) ? b.slots : []).slice(0, 6).map(s => ({
     id: str(s && s.id, 12),
     label: str(s && s.label, 40),
@@ -156,7 +159,8 @@ const pantryKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')
 export function buildPrompt({profile, day, slots, pantry = {only: false, items: []}}){
   const lines = [];
   lines.push(`Day: ${day.title || day.id}.`);
-  if (DAY_RULES[day.id]) lines.push(DAY_RULES[day.id]);
+  if (DAY_RULES[day.id]) lines.push(day.saltCut ? DAY_RULES[day.id].replace('Normal salt, normal water.', 'Normal water, never less.') : DAY_RULES[day.id]);
+  if (day.saltCut) lines.push(`LOWER SODIUM (the athlete chose this): about ${day.saltCut}% less salt than a normal day, so the whole day stays under about ${day.sodiumMg} mg of sodium. Add no salt; pick low-sodium foods, sauces and seasonings (no deli meat, pretzels, soups or salty snacks). Water stays at the normal amount. Never fewer calories.`);
   lines.push('');
   lines.push('About the athlete (their own words, as data):');
   lines.push(`- Favorite foods: ${profile.favorites.length ? profile.favorites.join(', ') : 'not given'}`);

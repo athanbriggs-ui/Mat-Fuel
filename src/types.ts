@@ -54,6 +54,8 @@ export interface Profile {
   goalDate: string;     // yyyy-mm-dd
   custom: { kcal?: number; P?: number; C?: number; F?: number; waterOz?: number };
   carbSplit: number;    // % of carbs before practice on training days
+  /** Optional: % less salt on the 2 days before weigh-in and before an after-school weigh-in (0 = off, keep salt normal). */
+  saltCut?: number;
   ai: { on: boolean; adult: boolean; code: string };
   leniency: { level: 0 | 1 | 2; day: number; since?: string };   // flex day size, the usual flex weekday (0 = Sunday), the day it was turned on
   reminders: string;    // the wrestler's own reminders or quotes, one per line (shown when the app opens)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { plan as basePlan } from './data/plan';
-import { OPTIONS_SHOWN } from './config';
+import { OPTIONS_SHOWN, saltLimit } from './config';
 import { carbTiming, dayTarget, hasPhases, phaseTargets } from './lib/calc';
 import { computeTargets } from './lib/profile';
 import { reference, scaleDay } from './lib/scale';
@@ -133,7 +133,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   const matchP = useMemo(() => (MATCH ? dayTarget(scaleDay(MATCH, targets, REF)).P : 0), [targets]);
   const nums = { kcal: dp.targets.kcal, before: phase.before, after: phase.after, split: targets.split, waterOz: targets.waterOz, P: targets.P, matchP };
   const isFlex = (d: string) => week(d, targets, profile.leniency, s.flex[weekStart(d)]).flex === d;
-  const v: DayView = { date, today, min, max, dp, ds, shown, planned, eat, timing, phase, nums, isFlex };
+  const v: DayView = { date, today, min, max, dp, ds, shown, planned, eat, timing, phase, nums, isFlex, saltMg: saltLimit(dp.day.id, profile.saltCut) };
 
   // the streak: a day counts once at least half its meals are eaten or have food logged
   const track = date <= today && onTrack(eat);

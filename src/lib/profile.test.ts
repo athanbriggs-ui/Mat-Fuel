@@ -86,3 +86,15 @@ describe('protein and fat follow body weight; calories decide carbs', () => {
     expect([t.C, t.filled]).toEqual([282, 'C']);
   });
 });
+
+describe('optional salt cut (A Wrestler’s Guide to Making Weight)', () => {
+  it('off by default; only 25/50/75% and only 2 days, 1 day and the morning before weigh-in', async () => {
+    const { saltLimit } = await import('../config');
+    expect(emptyProfile().saltCut).toBe(0);
+    expect(saltLimit('t1', 0)).toBeNull();
+    expect([saltLimit('t2', 25), saltLimit('t1', 50), saltLimit('dual', 75)]).toEqual([1750, 1150, 600]);
+    expect(saltLimit('t3', 50)).toBeNull();
+    expect(saltLimit('match', 50)).toBeNull();
+    expect(saltLimit('t1', 90)).toBeNull();
+  });
+});

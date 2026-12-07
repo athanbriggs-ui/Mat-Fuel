@@ -4,7 +4,7 @@ import type { Profile } from '../types';
 import type { Theme } from '../state';
 import { clampSplit, computeTargets } from '../lib/profile';
 import { fmt } from '../lib/calc';
-import { MACRO_RANGES, RANGES, RULES } from '../config';
+import { MACRO_RANGES, RANGES, RULES, SALT_CUT } from '../config';
 import { AiBox, AvoidField, FavoritePicker, GoalPicker, TasteSeg, WeightFields, weightDraft, weightErrors, type WeightDraft } from './Pickers';
 import { Left } from './Icons';
 import { LeniencyField } from './Leniency';
@@ -113,6 +113,15 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
           <label htmlFor="split">Carbs before practice: <b className="tnum">{split}% / {100 - split}% after</b></label>
           <input id="split" type="range" min={RANGES.carbsBefore.low} max={RANGES.carbsBefore.high} step={5} value={clampSplit(split)} onChange={e => setSplit(Number(e.target.value))} />
           <span className="hint">Anywhere from 60:40 to 70:30 counts as on target; this sets where your meals aim. It assumes practice is in the afternoon or evening.</span>
+        </div>
+        <div className="field">
+          <span className="lbl" id="salt-l">Lower salt before weigh-in <span className="hint">(optional)</span></span>
+          <div className="seg" role="group" aria-labelledby="salt-l">
+            {[0, ...SALT_CUT.choices].map(n => (
+              <button key={n} type="button" aria-pressed={(p.saltCut ?? 0) === n} onClick={() => setP({ ...p, saltCut: n })}>{n ? `${n}% less` : 'Off'}</button>
+            ))}
+          </div>
+          <span className="hint">From A Wrestler’s Guide to Making Weight: optionally eat 25–75% less salt 2 days and 1 day before weigh-in (and before an after-school weigh-in), against a normal day of about {SALT_CUT.normalMg.toLocaleString('en-US')} mg. It drops a little water weight but can cost some performance, so less is better. Your water never goes down, and salt goes right back in after weigh-in. Check with your coach or a parent first.</span>
         </div>
       </section>
 

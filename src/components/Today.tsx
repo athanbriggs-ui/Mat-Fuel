@@ -9,7 +9,7 @@ import { addDays, isoDate, parseDate } from '../lib/profile';
 import { dayNotes, eventTitle, KIND_LONG, niceDate, weighInFor, weighInWords } from '../lib/schedule';
 import { clockRange, eventTime, LEVELS, toHM } from '../lib/mysched';
 import { personalize } from '../lib/text';
-import { FOOTER, LEAD_UP_DAYS, LEAD_UP_FIBER } from '../config';
+import { FOOTER, LEAD_UP_DAYS, LEAD_UP_FIBER, LOW_SODIUM } from '../config';
 import { RefuelCard } from './Refuel';
 import { TotalsCard, WaterCard } from './PlanParts';
 import { Check, Flame, Left, Mark, Right } from './Icons';
@@ -24,6 +24,7 @@ export interface DayView {
   phase: { before: number; after: number };
   nums: Parameters<typeof personalize>[1];
   isFlex: (d: string) => boolean;
+  saltMg: number | null;                              // the optional salt cut's sodium limit today, if it's on
 }
 
 const r0 = Math.round;
@@ -132,14 +133,21 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
         </p>
         {leadUp ? (
           <p className={`fine fs-note${plannedFs.any && plannedFs.fiber > LEAD_UP_FIBER ? ' warn' : ''}`}>
-            {day.id === 'dual' ? `Low-fiber until you weigh in: keep fiber under ${LEAD_UP_FIBER} g` : `Low-fiber day: under ${LEAD_UP_FIBER} g of fiber today, for the 3 days before weigh-in`}{plannedFs.any ? ` (your planned day: ${r1(plannedFs.fiber)} g${plannedFs.fiber > LEAD_UP_FIBER ? '; pick lower-fiber meals, they’re listed first' : ''})` : ''}. Keep salt normal; don’t cut it.
+            {day.id === 'dual' ? `Low-fiber until you weigh in: keep fiber under ${LEAD_UP_FIBER} g` : `Low-fiber day: under ${LEAD_UP_FIBER} g of fiber today, for the 3 days before weigh-in`}{plannedFs.any ? ` (your planned day: ${r1(plannedFs.fiber)} g${plannedFs.fiber > LEAD_UP_FIBER ? '; pick lower-fiber meals, they’re listed first' : ''})` : ''}.{v.saltMg == null ? ' Keep salt normal.' : ''}
           </p>
+        ) : null}
+        {v.saltMg != null ? (
+          <div className={`fine fs-note${day.id !== 'dual' && plannedFs.any && plannedFs.Na > v.saltMg ? ' warn' : ''}`}>
+            <p>{day.id === 'dual' ? 'Lower salt until you weigh in (your choice in My plan): breakfast and lunch' : <>Lower salt (your choice in My plan): under about {fmt(v.saltMg)} mg of sodium today{plannedFs.any ? ` (your planned day: ${fmt(plannedFs.Na)} mg)` : ''}. No added salt</>}{day.id === 'dual' ? ' with no added salt' : ''}; pick low-sodium sauces and seasonings. Keep drinking your normal water; never cut it. Salt goes right back in after weigh-in.</p>
+            <details className="opt-more"><summary>Low-sodium sauces and seasonings</summary>
+              <p><b>Sauces:</b> {LOW_SODIUM.sauces}.</p><p><b>Seasonings:</b> {LOW_SODIUM.seasonings}.</p></details>
+          </div>
         ) : lowFiber && <p className="fine fs-note">After weigh-in, keep fiber and fat low until you’re done wrestling. Keep salt normal.</p>}
         {timing && <p className="fuel-line tnum"><span>Carbs before practice</span><span><b>{r0(timing.before)}</b> / {r0(phase.before)} g</span></p>}
         <details className="fuel-more">
           <summary>All the numbers</summary>
           <TotalsCard bare title="All the numbers" totals={eat.totals} target={eat.target} timing={timing} phase={phase} bigCut={dp.base.bigCut}
-            extras={eat.extras} lowFiber={lowFiber} />
+            extras={eat.extras} lowFiber={lowFiber} saltMg={v.saltMg} />
         </details>
         <p className="fine">Only meals you’ve eaten count. Planned ones count once you tap <b>Ate this</b>.</p>
       </section>
