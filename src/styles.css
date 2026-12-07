@@ -646,3 +646,6 @@ button.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
 .fuel-fs{flex-wrap:wrap;justify-content:flex-start;gap:6px 16px}
 .fuel-fs .sub{margin-left:auto}
 .fs-note{margin:4px 0 0}
+.unit:has(.seg.mini) input{padding-right:96px}
+.seg.mini{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:3px;gap:2px;width:86px}
+.seg.mini button{min-height:34px;font-size:13px;padding:0}

@@ -7,7 +7,7 @@ import { plan } from '../data/plan';
 import { carbTiming, dayTarget, formatAmount, ingredientText, optionMacros, phaseTargets } from './calc';
 import { computeTargets, emptyProfile } from './profile';
 import { reference, scaleDay, scaleItems } from './scale';
-import { BASE } from '../config';
+import { BASE, RULES } from '../config';
 
 const block = (title: string) => JSON.parse(spec.split(`### ${title}`)[1].split('```json')[1].split('```')[0]);
 const foods = block('foods') as Record<string, { P: number; C: number; F: number; per: number; unit: string; name: string }>;
@@ -17,6 +17,13 @@ const REF = reference(plan);
 const specTargets = { P: BASE.P, C: BASE.C, F: BASE.F, split: BASE.carbSplit };
 
 describe('SPEC.md is the fallback', () => {
+  it('section 2 macros are shares of calories: protein, fat and carbs keep SPEC.md\'s percentages at any calorie level', () => {
+    const row = spec.match(/\| Protein \/ Carbs \/ Fat \| (\d+) g \/ (\d+) g \/ (\d+) g \|/)!;
+    const [P, C, F] = row.slice(1).map(Number), kcal = Number(spec.match(/\| Calories \| ([\d,]+) \|/)![1].replace(',', ''));
+    expect(RULES.proteinShare).toBeCloseTo((P * 4) / kcal, 6);
+    expect(RULES.fatShare).toBeCloseTo((F * 9) / kcal, 6);
+    expect(1 - RULES.proteinShare - RULES.fatShare).toBeCloseTo((C * 4) / kcal, 2);
+  });
   it('section 2 defaults: an empty profile at 128 lb aiming for 122–124 lb gets 1,700 kcal, 128 P / 207 C / 40 F, 76 oz, 70:30', () => {
     const t = computeTargets({ ...emptyProfile(), weight: 128, goalWeight: 123 }, new Date('2026-12-07T12:00:00'));
     expect([t.kcal, t.P, t.C, t.F, t.waterOz, t.split]).toEqual([1700, 128, 207, 40, 76, 70]);

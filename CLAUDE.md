@@ -9,6 +9,9 @@ before/after practice. Every other feature (tabs, AI ideas, pantry brands, weigh
 details, light-on-the-scale meals, reminders, coach view) only makes the plan easier to use. None may replace it or
 break it, and whenever one of them fails or is turned off, the app falls back to SPEC.md.
 
+- Protein, carbs and fat are SPEC.md's **percentages of calories** (128/207/40 of 1,700 = about 30% / 49% / 21%),
+  so the grams follow the calories. A user may override each macro as grams or as a %; the carb timing is SPEC.md's
+  70:30 percentage, adjustable with the slider.
 - `src/lib/spec-fallback.test.ts` reads SPEC.md itself and checks the app against it. Do not weaken or delete it to
   make a change pass: fix the change.
 - Only change SPEC.md's numbers or Appendix A when the user asks for that change, and update SPEC.md with it.

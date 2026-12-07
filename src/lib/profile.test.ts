@@ -70,3 +70,30 @@ describe('pace', () => {
     expect(pace({ weight: 128, goalWeight: 124, goalDate: '2026-12-01' }, today).level).toBe('past');
   });
 });
+
+describe('protein, carbs and fat are shares of calories (SPEC.md: ~30 / 49 / 21%)', () => {
+  const pctOf = (t: { kcal: number; P: number; C: number; F: number }) => [t.P * 4, t.C * 4, t.F * 9].map(x => Math.round((x * 100) / t.kcal));
+  it('changing only calories keeps the spec percentages', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2500 } }), today);
+    expect(t.kcal).toBeGreaterThanOrEqual(2495);
+    expect(t.kcal).toBeLessThanOrEqual(2505);
+    expect(pctOf(t)).toEqual([30, 49, 21]);
+  });
+  it('a heavier wrestler keeps the same percentages', () => {
+    expect(pctOf(computeTargets(prof({ weight: 160, goalWeight: 155 }), today))).toEqual([30, 49, 21]);
+  });
+  it('percentages you type follow your calories', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2000 }, customPct: { P: 35, F: 25 } }), today);
+    expect([t.P, t.F]).toEqual([175, 56]);
+    expect(t.C).toBe(Math.round((2000 - 175 * 4 - 56 * 9) / 4));
+  });
+  it('all three as percentages add up to the calories', () => {
+    const t = computeTargets(prof({ custom: { kcal: 2200 }, customPct: { P: 30, C: 45, F: 25 } }), today);
+    expect(Math.abs(t.kcal - 2200)).toBeLessThanOrEqual(10);
+    expect(t.filled).toBeNull();
+  });
+  it('a gram number wins over a percent for the same macro', () => {
+    const t = computeTargets(prof({ custom: { P: 140 }, customPct: { P: 40 } }), today);
+    expect(t.P).toBe(140);
+  });
+});

@@ -62,10 +62,14 @@ export function computeTargets(p: Profile, today = new Date()): Targets {
   if (pc.direction === 'gain') raw += Math.min(pc.lbPerWeek * 500, RULES.maxSurplus);
   const autoKcal = round50(Math.max(raw, floor));
 
-  const c = p.custom || {};
-  const clampedKcal = c.kcal != null && c.kcal < floor;
-  const kcalIn = c.kcal != null ? Math.max(c.kcal, floor) : autoKcal;
-  const autoP = Math.round(w * RULES.proteinPerLb);
+  const given = p.custom || {};
+  const clampedKcal = given.kcal != null && given.kcal < floor;
+  const kcalIn = given.kcal != null ? Math.max(given.kcal, floor) : autoKcal;
+  // a macro set as a % of calories becomes grams of today's calories (grams typed in win over a %)
+  const pct = p.customPct || {};
+  const fromPct = (k: 'P' | 'C' | 'F') => given[k] ?? (pct[k] != null ? Math.round((kcalIn * pct[k]! / 100) / (k === 'F' ? 9 : 4)) : undefined);
+  const c = { ...given, P: fromPct('P'), C: fromPct('C'), F: fromPct('F') };
+  const autoP = Math.round((kcalIn * RULES.proteinShare) / 4);
   const P = c.P ?? autoP;
   const autoF = Math.round((kcalIn * RULES.fatShare) / 9);
   let F = c.F ?? autoF;
@@ -75,12 +79,12 @@ export function computeTargets(p: Profile, today = new Date()): Targets {
   let C = c.C ?? autoC;
   // calories you set always win: with every macro set too, carbs fill the gap (fat, if carbs are the one you set)
   let filled: Targets['filled'] = null;
-  if (c.kcal != null && c.C != null) {
+  if (c.C != null && (c.kcal != null || pct.C != null)) {
     const fitC = Math.round((kcalIn - 4 * P - 9 * F) / 4);
-    if (c.F != null && fitC >= 0) { if (fitC !== C) filled = 'C'; C = fitC; }
+    if (c.F != null && fitC >= 0) { if (Math.abs(fitC - C) > 2) filled = 'C'; C = fitC; }
     else {
       const fitF = Math.max(0, Math.round((kcalIn - 4 * P - 4 * C) / 9));
-      if (fitF !== F) filled = 'F';
+      if (Math.abs(fitF - F) > 1) filled = 'F';
       F = fitF;
       if (4 * P + 4 * C + 9 * F < kcalIn - 20) { C = Math.max(0, Math.round((kcalIn - 4 * P - 9 * F) / 4)); filled = 'C'; }
     }
@@ -115,7 +119,7 @@ export function emptyProfile(): Profile {
   return {
     favorites: [], avoid: '', taste: 'both', goals: [], goalNote: '',
     weight: 0, goalWeight: 0, goalDate: '',
-    custom: {}, carbSplit: BASE.carbSplit,
+    custom: {}, customPct: {}, carbSplit: BASE.carbSplit,
     ai: { on: false, adult: false, code: '' },
     leniency: { level: 0, day: 0 },
     reminders: '',
@@ -127,7 +131,7 @@ export function emptyProfile(): Profile {
 /** Fills in fields added after a profile was saved. */
 export const withDefaults = (p: Profile): Profile => {
   const e = emptyProfile();
-  return { ...e, ...p, leniency: { ...e.leniency, ...p.leniency }, share: { ...e.share, ...p.share }, pantry: { ...e.pantry, ...p.pantry }, ai: { ...e.ai, ...p.ai }, custom: p.custom ?? {} };
+  return { ...e, ...p, leniency: { ...e.leniency, ...p.leniency }, share: { ...e.share, ...p.share }, pantry: { ...e.pantry, ...p.pantry }, ai: { ...e.ai, ...p.ai }, custom: p.custom ?? {}, customPct: p.customPct ?? {} };
 };
 
 export const GOALS: { id: string; label: string; sub: string }[] = [
