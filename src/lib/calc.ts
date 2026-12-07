@@ -123,6 +123,12 @@ export function ingredientText(food: Food, q: number): string {
   return `${g} g (${ozText(g)} oz) ${food.name}`;
 }
 /** The meal's total weight, the sum of the weights shown on its lines. */
+/** Grams of food per 100 calories: the lower, the less the meal weighs on the scale for the same fuel. */
+export const gramsPer100 = (o: { grams?: number; macros: { kcal: number } }) =>
+  o.grams && o.macros.kcal > 0 ? (o.grams / o.macros.kcal) * 100 : Infinity;
+/** Before weigh-in: meals that weigh the least for their calories first (ones with no weight known go last). */
+export const lightestFirst = <T extends { grams?: number; macros: { kcal: number } }>(options: T[]) =>
+  options.map((o, i) => [o, i] as const).sort((a, b) => gramsPer100(a[0]) - gramsPer100(b[0]) || a[1] - b[1]).map(([o]) => o);
 export const itemsGrams = (items: [string, number][], foods: Record<string, Food>) =>
   items.reduce((s, [id, q]) => s + (foods[id] ? gramsOf(foods[id], q) : 0), 0);
 

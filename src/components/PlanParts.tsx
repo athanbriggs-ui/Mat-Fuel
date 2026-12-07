@@ -1,6 +1,6 @@
 import type { Macros, ShownOption } from '../types';
 import type { Band, CarbTiming, Status } from '../lib/calc';
-import { band, bandText, fmt, proteinBand, status } from '../lib/calc';
+import { band, bandText, fmt, lightestFirst, proteinBand, status } from '../lib/calc';
 import { RANGES } from '../config';
 import type { ScaledSlot } from '../lib/scale';
 import type { Targets } from '../lib/profile';
@@ -110,7 +110,7 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset }: {
   );
 }
 
-export function MealSection({ dayId, slot, options, selected, onPick, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
+export function MealSection({ dayId, slot, options: given, selected, onPick, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
   dayId: string; slot: ScaledSlot; options: ShownOption[]; selected?: string;
   onPick: (key: string) => void; onRecycle: () => void; onCustom: () => void; busy: boolean; msg?: string; canAi: boolean;
   pantryOnly?: boolean; onAnyFood?: () => void;
@@ -118,6 +118,7 @@ export function MealSection({ dayId, slot, options, selected, onPick, onRecycle,
 }) {
   const t = slot.target, m = slot.mult;
   const headId = `meal-${dayId}-${slot.id}`;
+  const options = slot.light ? lightestFirst(given) : given;
   return (
     <section className="meal" aria-labelledby={headId}>
       <div className="meal-head">
@@ -132,6 +133,7 @@ export function MealSection({ dayId, slot, options, selected, onPick, onRecycle,
       </div>
       <div className="chips one">
         {slot.phase && <span className={`pill ${slot.phase}`}>{slot.phase === 'before' ? 'before practice' : 'after practice'}</span>}
+        {slot.light && <span className="pill light" title="Foods that weigh little for their calories. Same calories, same water.">light on the scale</span>}
         {m > 1 && <span className="pill x2">counts ×{m}</span>}
         <span className="chip tchip tnum">Target <span className="p">{r0(t.P * m)}P</span> · <span className="c">{r0(t.C * m)}C</span> · <span className="f">{r0(t.F * m)}F</span></span>
       </div>

@@ -22,6 +22,7 @@ export interface Slot {
   target: Macros3;
   mult: number;
   phase: Phase;
+  light?: boolean;   // before weigh-in: foods that weigh little for their calories
   options: OptionId[];
   k?: number;   // evens out a day built from other days' meals (see dualDay); 1 when left out
 }

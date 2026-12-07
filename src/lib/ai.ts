@@ -49,7 +49,7 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
     day: { id: day.id, title: day.title },
     ...(pantry.length ? { pantry: { only: profile.pantry.only, items: pantryForAi(pantry) } } : {}),
     slots: asks.map(a => ({
-      id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, count: a.count, skip: a.skip.slice(0, 12),
+      id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, light: !!a.slot.light, count: a.count, skip: a.skip.slice(0, 12),
       target: { P: Math.round(a.slot.target.P), C: Math.round(a.slot.target.C), F: Math.round(a.slot.target.F) },
     })),
   });

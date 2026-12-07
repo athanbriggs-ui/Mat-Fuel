@@ -82,3 +82,23 @@ describe('status color', () => {
     expect(bandText(proteinBand(128, false))).toBe('116–140');
   });
 });
+
+describe('light on the scale', () => {
+  it('sorts the lightest meals first, unknown weights last', async () => {
+    const { lightestFirst } = await import('./calc');
+    const o = (name: string, grams: number | undefined, kcal: number) => ({ name, grams, macros: { kcal } });
+    expect(lightestFirst([o('bowl', 400, 400), o('mine', undefined, 400), o('bagel', 170, 390)]).map(x => x.name)).toEqual(['bagel', 'bowl', 'mine']);
+  });
+  it('every meal before weigh-in weighs at most 75 g per 100 calories', async () => {
+    const { plan } = await import('../data/plan');
+    const { dayType } = await import('./schedule');
+    const slots = [...dayType('t1', plan).slots, ...dayType('dual', plan).slots.filter(s => s.light)];
+    expect(slots.length).toBe(8);
+    for (const s of slots) for (const id of s.options) {
+      const items = plan.options[id].items;
+      let g = 0, k = 0;
+      for (const [f, q] of items) { const food = plan.foods[f]; g += food.g * q; k += (4 * food.P + 4 * food.C + 9 * food.F) * q; }
+      expect((g / k) * 100, id).toBeLessThanOrEqual(75);
+    }
+  });
+});

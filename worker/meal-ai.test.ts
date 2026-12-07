@@ -308,6 +308,30 @@ describe('barcode lookup (USDA)', () => {
   });
 });
 
+describe('light on the scale before weigh-in', () => {
+  const item = (food: string, grams: number, P: number, C: number, F: number) => ({ amount: `${grams} g`, food, grams, protein_g: P, carbs_g: C, fat_g: F });
+  const heavy = { name: 'Yogurt bowl', why: 'Protein and carbs.', items: [item('Greek yogurt', 450, 20, 12, 0), item('berries', 300, 2, 30, 4)] };
+  const light = { name: 'Turkey bagel', why: 'Dense carbs and protein.', items: [item('bagel', 105, 10, 50, 1.5), item('deli turkey', 114, 20, 2, 2), item('peanut butter', 8, 2, 1.5, 4)] };
+  const slot = { id: 'lun', label: 'Lunch', time: 'Midday', phase: 'before', target: { P: 30, C: 55, F: 8 }, count: 3, skip: [] };
+  it('the day before weigh-in: asks for light foods and drops heavy ones', () => {
+    const req = readRequest(body({ day: { id: 't1', title: 'Day before weigh-in' }, slots: [slot] }));
+    expect(buildPrompt(req)).toMatch(/LIGHT ON THE SCALE/);
+    expect(buildPrompt(req)).toMatch(/Water is not limited/);
+    expect(cleanAnswer({ meals: [{ meal: 'lun', options: [heavy, light] }] }, req).lun.map((o: { name: string }) => o.name)).toEqual(['Turkey bagel']);
+  });
+  it('after-school weigh-in: only breakfast and lunch are light', () => {
+    const req = readRequest(body({ day: { id: 'dual', title: 'Match day' }, slots: [slot, { ...slot, id: 'mz', label: 'Dinner', phase: null }] }));
+    const p = buildPrompt(req);
+    expect(p.match(/LIGHT ON THE SCALE/g)).toHaveLength(1);
+    expect(cleanAnswer({ meals: [{ meal: 'mz', options: [heavy] }] }, req).mz).toHaveLength(1);
+  });
+  it('a normal day keeps heavy meals', () => {
+    const req = readRequest(body({ day: { id: 'practice', title: 'Practice day' }, slots: [slot] }));
+    expect(buildPrompt(req)).not.toMatch(/LIGHT ON THE SCALE/);
+    expect(cleanAnswer({ meals: [{ meal: 'lun', options: [heavy] }] }, req).lun).toHaveLength(1);
+  });
+});
+
 describe('barcode lookup (Open Food Facts)', () => {
   const product = { code: '3017620422003', product_name: 'Nutella', brands: 'Ferrero,Nutella', serving_size: '15 g', serving_quantity: 15,
     nutriments: { proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, 'energy-kcal_100g': 539 } };

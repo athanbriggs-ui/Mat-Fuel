@@ -109,9 +109,9 @@ export function dualDay(plan: Plan): DayType {
   const s = (d: DayType, id: string) => d.slots.find(x => x.id === id)!;
   const slots: Slot[] = [
     { ...s(t1, 'brk'), phase: null, time: 'Morning, before school',
-      why: 'Low-fiber, like the day before weigh-in. Don’t skip it: tonight’s matches run on today’s food.' },
+      why: 'Low-fiber and light on the scale, like the day before weigh-in. Don’t skip it: tonight’s matches run on today’s food.' },
     { ...s(t1, 'lun'), phase: null, time: 'Lunch, at least 3 hours before weigh-in',
-      why: 'Low-fiber carbs and protein, eaten early enough to be digested by weigh-in.' },
+      why: 'Low-fiber carbs and protein that weigh little for their calories, eaten early enough to be digested by weigh-in.' },
     { ...s(m, 'mw') },
     { ...s(m, 'mb'), label: 'Before and between matches', mult: 1, time: 'Before your match, and in each gap at a tri or quad',
       why: 'Fast carbs only, about 25 g, no protein, so the fuel is in you and not sitting in your stomach when you wrestle.' },
@@ -120,7 +120,7 @@ export function dualDay(plan: Plan): DayType {
   const k = dayTarget(plan.days[0].slots).kcal / dayTarget(slots).kcal;
   return {
     id: 'dual', tab: 'Match', title: 'Match day, weigh-in after school',
-    why: 'Weigh-in is after school, so the day starts like the day before weigh-in: a low-fiber breakfast and lunch at your normal times. Don’t skip them. After weigh-in, refuel light, have fast carbs before your match, then eat a real dinner. Your full 1,700 calories, never less.',
+    why: 'Weigh-in is after school, so the day starts like the day before weigh-in: a low-fiber breakfast and lunch that are light on the scale, at your normal times. Don’t skip them. After weigh-in, refuel light, have fast carbs before your match, then eat a real dinner. Your full 1,700 calories, never less.',
     water: m.water,
     tips: ['Ask your coach for the exact weigh-in time, and eat lunch at least 3 hours before it.', ...m.tips],
     slots: slots.map(x => ({ ...x, k })),

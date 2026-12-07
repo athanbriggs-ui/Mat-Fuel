@@ -1630,6 +1630,338 @@
         ]
       ],
       "why": "Warm or cold, it's a classic before bed. Protein from milk and fat from peanut butter."
+    },
+    "wb1": {
+      "name": "Bagel, egg & half a whey shake",
+      "items": [
+        [
+          "bagel",
+          1
+        ],
+        [
+          "egg",
+          1
+        ],
+        [
+          "whey",
+          0.5
+        ]
+      ],
+      "why": "A bagel packs a lot of carbs into little weight. Mix the half scoop of whey in a little water; that water counts toward your normal day, not less."
+    },
+    "wb2": {
+      "name": "Eggs, white toast & honey",
+      "items": [
+        [
+          "bread",
+          2
+        ],
+        [
+          "egg",
+          2
+        ],
+        [
+          "whey",
+          0.5
+        ],
+        [
+          "honey",
+          1
+        ]
+      ],
+      "why": "Toast and honey are light, low-fiber carbs; eggs and a half scoop of whey cover protein without a heavy bowl."
+    },
+    "wb3": {
+      "name": "Egg & turkey English muffin",
+      "items": [
+        [
+          "muffin",
+          1
+        ],
+        [
+          "egg",
+          2
+        ],
+        [
+          "turkey",
+          1
+        ],
+        [
+          "honey",
+          1
+        ]
+      ],
+      "why": "A breakfast sandwich instead of a big bowl of oatmeal or yogurt: same fuel, less weight in your stomach."
+    },
+    "wl1": {
+      "name": "Turkey bagel with peanut butter",
+      "items": [
+        [
+          "bagel",
+          1
+        ],
+        [
+          "turkey",
+          2
+        ],
+        [
+          "pb",
+          0.5
+        ]
+      ],
+      "why": "Dense carbs and lean protein, no watery sides. Easy to pack for school."
+    },
+    "wl2": {
+      "name": "Chicken on white bread & honey",
+      "items": [
+        [
+          "chicken",
+          0.75
+        ],
+        [
+          "bread",
+          3
+        ],
+        [
+          "honey",
+          0.75
+        ]
+      ],
+      "why": "A chicken sandwich weighs about half as much as a chicken-and-rice bowl with the same calories."
+    },
+    "wl3": {
+      "name": "Tuna bagel & a boiled egg",
+      "items": [
+        [
+          "tuna",
+          1
+        ],
+        [
+          "bagel",
+          1
+        ],
+        [
+          "egg",
+          1
+        ]
+      ],
+      "why": "Protein and carbs in a small, low-fiber package."
+    },
+    "wp1": {
+      "name": "Half bagel, jam & pretzels",
+      "items": [
+        [
+          "bagel",
+          0.5
+        ],
+        [
+          "jam",
+          1
+        ],
+        [
+          "pretzel",
+          0.5
+        ]
+      ],
+      "why": "Fast, dry carbs that weigh very little and digest well before practice."
+    },
+    "wp2": {
+      "name": "Pretzels & rice cakes with honey",
+      "items": [
+        [
+          "pretzel",
+          1
+        ],
+        [
+          "ricecake",
+          2
+        ],
+        [
+          "honey",
+          0.5
+        ]
+      ],
+      "why": "Almost pure carbs, about 60 g of food for 200+ calories."
+    },
+    "wp3": {
+      "name": "White toast, honey & a little PB",
+      "items": [
+        [
+          "bread",
+          2
+        ],
+        [
+          "honey",
+          1
+        ],
+        [
+          "pb",
+          0.25
+        ]
+      ],
+      "why": "Light, simple carbs with a touch of fat."
+    },
+    "wq1": {
+      "name": "Whey shake & rice cakes with honey",
+      "items": [
+        [
+          "whey",
+          1
+        ],
+        [
+          "ricecake",
+          2
+        ],
+        [
+          "honey",
+          0.5
+        ]
+      ],
+      "why": "The lightest way to get protein after practice. Mix the whey with water; it counts toward your normal water, not less."
+    },
+    "wq2": {
+      "name": "Chicken & pretzels",
+      "items": [
+        [
+          "chicken",
+          0.75
+        ],
+        [
+          "pretzel",
+          1
+        ]
+      ],
+      "why": "Lean protein and dry carbs, no heavy sides."
+    },
+    "wq3": {
+      "name": "Turkey on half a bagel",
+      "items": [
+        [
+          "turkey",
+          2
+        ],
+        [
+          "bagel",
+          0.5
+        ]
+      ],
+      "why": "A small sandwich: protein for repair, carbs to refill."
+    },
+    "wd1": {
+      "name": "Chicken on white toast",
+      "items": [
+        [
+          "chicken",
+          0.75
+        ],
+        [
+          "bread",
+          2
+        ],
+        [
+          "oil",
+          1.5
+        ]
+      ],
+      "why": "Same protein as a chicken-and-rice plate at about half the food weight. Cook the chicken in the oil."
+    },
+    "wd2": {
+      "name": "Tuna & egg on half a bagel",
+      "items": [
+        [
+          "tuna",
+          1
+        ],
+        [
+          "bagel",
+          0.5
+        ],
+        [
+          "egg",
+          1
+        ],
+        [
+          "oil",
+          1
+        ]
+      ],
+      "why": "Small and filling. Low fiber and light on the scale by morning."
+    },
+    "wd3": {
+      "name": "Turkey & egg English muffin",
+      "items": [
+        [
+          "muffin",
+          1
+        ],
+        [
+          "turkey",
+          2
+        ],
+        [
+          "egg",
+          1
+        ],
+        [
+          "pb",
+          0.5
+        ]
+      ],
+      "why": "A light dinner that still hits protein. Eat it at least 3 hours before bed."
+    },
+    "we1": {
+      "name": "Rice cake, PB & a small whey shake",
+      "items": [
+        [
+          "ricecake",
+          1
+        ],
+        [
+          "pb",
+          0.5
+        ],
+        [
+          "whey",
+          0.33
+        ]
+      ],
+      "why": "A tiny snack by weight that still gives slow protein for the night."
+    },
+    "we2": {
+      "name": "Turkey roll-ups & pretzels",
+      "items": [
+        [
+          "turkey",
+          1
+        ],
+        [
+          "pretzel",
+          0.33
+        ],
+        [
+          "pb",
+          0.5
+        ]
+      ],
+      "why": "A small, salty snack. Normal salt is fine."
+    },
+    "we3": {
+      "name": "Boiled egg & a rice cake with honey",
+      "items": [
+        [
+          "egg",
+          1
+        ],
+        [
+          "ricecake",
+          1
+        ],
+        [
+          "honey",
+          0.25
+        ]
+      ],
+      "why": "Light and easy to digest overnight."
     }
   },
   "days": [
@@ -2265,12 +2597,13 @@
       "id": "t1",
       "tab": "T–1",
       "title": "Day before weigh-in",
-      "why": "Your 70:30 split: about 70% of the day's carbs (~145 g) come before practice and 30% (~62 g) after. The last day. Your gut contents are at their lowest. Keep practice light if your coach allows. Eat your last meal at least 3 hours before bed so food is digested by morning. Realistic total across the three days: about 2–3 lb (my estimate). His posts claim up to 5 lb; don't plan on more than that.",
+      "why": "Your 70:30 split: about 70% of the day's carbs (~145 g) come before practice and 30% (~62 g) after. The last day: every meal is light on the scale. Same calories, same water, but foods that weigh little for their calories (bread, bagels, pretzels, rice cakes, honey, eggs, small portions of lean meat) instead of heavy, watery ones (big bowls of yogurt, milk, oatmeal, fruit, rice or pasta). Keep practice light if your coach allows. Eat your last meal at least 3 hours before bed so food is digested by morning. Realistic total across the three days: about 2–3 lb (my estimate). His posts claim up to 5 lb; don't plan on more than that.",
       "water": {
         "targetOz": 76,
         "why": "Why 76 oz and not less: his captions say not to dehydrate, and a hydration test at weigh-ins checks that you're not dehydrated, so cutting fluids is what fails it. Weight changes here come from food, not water."
       },
       "tips": [
+        "Light on the scale means less food weight, never fewer calories and never less water. Drink your normal 76 oz.",
         "Weigh in after waking and using the bathroom. Don't chug or restrict water; keep it at your normal 76 oz and stop heavy sipping an hour before bed.",
         "Rule of thumb: if you're 4–5 lb or more over, three days of food swaps won't close it. That needs a longer timeline."
       ],
@@ -2288,10 +2621,11 @@
           "mult": 1,
           "phase": "before",
           "options": [
-            "lb1",
-            "lb2",
-            "lb3"
-          ]
+            "wb1",
+            "wb2",
+            "wb3"
+          ],
+          "light": true
         },
         {
           "id": "lun",
@@ -2306,11 +2640,11 @@
           "mult": 1,
           "phase": "before",
           "options": [
-            "ll1",
-            "l2",
-            "l3",
-            "l4"
-          ]
+            "wl1",
+            "wl2",
+            "wl3"
+          ],
+          "light": true
         },
         {
           "id": "pre",
@@ -2325,11 +2659,11 @@
           "mult": 1,
           "phase": "before",
           "options": [
-            "p1",
-            "p2",
-            "p3",
-            "p4"
-          ]
+            "wp1",
+            "wp2",
+            "wp3"
+          ],
+          "light": true
         },
         {
           "id": "post",
@@ -2344,11 +2678,11 @@
           "mult": 1,
           "phase": "after",
           "options": [
-            "t1b",
-            "t2b",
-            "t3b",
-            "t4b"
-          ]
+            "wq1",
+            "wq2",
+            "wq3"
+          ],
+          "light": true
         },
         {
           "id": "din",
@@ -2363,11 +2697,11 @@
           "mult": 1,
           "phase": "after",
           "options": [
-            "ld1b",
-            "ld2b",
-            "ld3b",
-            "d4b"
-          ]
+            "wd1",
+            "wd2",
+            "wd3"
+          ],
+          "light": true
         },
         {
           "id": "eve",
@@ -2382,11 +2716,11 @@
           "mult": 1,
           "phase": "after",
           "options": [
-            "le1b",
-            "e2b",
-            "e3b",
-            "e4b"
-          ]
+            "we1",
+            "we2",
+            "we3"
+          ],
+          "light": true
         }
       ]
     },

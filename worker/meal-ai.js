@@ -70,6 +70,12 @@ const DAY_RULES = {
   match: 'Match day, after weigh-in: small, bland, low-fat, low-fiber foods that are easy to carry. Between matches: fast carbs only, no protein, almost no fat.',
   dual: 'Match day with an after-school weigh-in. Breakfast and lunch come before weigh-in: LOW-FIBER foods only (no whole grains, beans, salads, raw vegetables, nuts, seeds, or fruit with skins or seeds), normal portions, never skipped. After weigh-in: small, bland, low-fat, low-fiber foods. Before and between matches: fast carbs only, no protein, almost no fat.',
 };
+// Before weigh-in (the day before, and breakfast and lunch on an after-school weigh-in day): meals that weigh little
+// for their calories. Less food weight in the gut, never fewer calories and never less water.
+const LIGHT = 'LIGHT ON THE SCALE (before weigh-in): choose foods that weigh little for their calories, such as white bread, bagels, English muffins, pretzels, rice cakes, honey, jam, peanut butter, eggs, small portions of lean meat, deli turkey, tuna, and whey mixed with water. Avoid heavy, watery foods: big bowls of yogurt, cottage cheese, milk, cooked oatmeal or cream of rice, soup, fruit, and large servings of cooked rice, pasta or potatoes. Same calories and macros as given, never less. Water is not limited: the athlete drinks their normal amount. For "grams", count whey as powder; the water to mix it is part of their normal water.';
+const MAX_LIGHT = 75;   // grams of food per 100 calories, at most, for a light meal
+export const isLight = (dayId, s) => !!s.light || dayId === 't1' || (dayId === 'dual' && (s.id === 'brk' || s.id === 'lun'));
+
 const BANNED = /laxative|diuretic|water pill|diet pill|sauna|sweat ?suit|rubber suit|plastic suit|fat burner|\bspit/i;
 
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), {
@@ -114,6 +120,7 @@ export function readRequest(b){
     label: str(s && s.label, 40),
     time: str(s && s.time, 60),
     phase: s && (s.phase === 'before' || s.phase === 'after') ? s.phase : null,
+    light: !!(s && s.light === true),
     target: {P: num(s && s.target && s.target.P, 0, 150), C: num(s && s.target && s.target.C, 0, 250), F: num(s && s.target && s.target.F, 0, 80)},
     count: Math.round(num(s && s.count, 1, 4) || 3),
     skip: (Array.isArray(s && s.skip) ? s.skip : []).slice(0, 12).map(x => str(x, 60)).filter(Boolean),
@@ -163,6 +170,7 @@ export function buildPrompt({profile, day, slots, pantry = {only: false, items: 
   for (const s of slots){
     lines.push(`Meal "${s.id}": ${s.label} (${s.time}). Target ${Math.round(s.target.P)} g protein, ${Math.round(s.target.C)} g carbs, ${Math.round(s.target.F)} g fat (about ${kcal(s.target)} kcal).`);
     if (s.phase) lines.push(`  ${TIMING[s.phase]}`);
+    if (isLight(day.id, s)) lines.push(`  ${LIGHT}`);
     if (s.target.P <= 3 && s.target.C > 0) lines.push('  Fast carbs only, no protein foods, almost no fat.');
     lines.push(`  Give ${s.count} option${s.count > 1 ? 's' : ''}.${s.skip.length ? ` Different from: ${s.skip.join('; ')}.` : ''}`);
   }
@@ -204,6 +212,7 @@ export function cleanAnswer(answer, req){
   };
   const meals = answer && Array.isArray(answer.meals) ? answer.meals : [];
   for (const s of req.slots){
+    const light = isLight(req.day && req.day.id, s);
     const m = meals.find(x => x && String(x.meal) === s.id) || (req.slots.length === 1 ? meals[0] : null);
     const target = kcal(s.target);
     const good = [];
@@ -225,6 +234,7 @@ export function cleanAnswer(answer, req){
       const k = 4 * P + 4 * C + 9 * F;
       if (target > 0 && (k < target * 0.7 || k > target * 1.35)) continue;
       if (s.target.P <= 3 && P > 6) continue;   // between matches: no protein
+      if (light && G > 0 && k > 0 && (G / k) * 100 > MAX_LIGHT) continue;   // too heavy for before weigh-in
       good.push({name, lines: items, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), why, ...(G > 0 ? {grams: Math.round(G)} : {}),
         taste: o.taste === 'sweet' || o.taste === 'savory' ? o.taste : undefined, ...(only ? {pantry: true} : {})});
       if (good.length >= s.count) break;
