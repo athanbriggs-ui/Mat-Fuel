@@ -37,10 +37,10 @@ export function MunchLinkBox({ link, err, onConnect, onDisconnect, onCheck, say 
       <div className="row2">
         <a className="btn ghost sm" href={connectUrl(link.code)} target="_blank" rel="noopener">Open in Munchmark</a>
         <button type="button" className="btn ghost sm" onClick={() => {
-          navigator.clipboard?.writeText(code).then(() => say('Code copied. Paste it in Munchmark → Me → App settings → MatFuel.'), () => say(code));
+          navigator.clipboard?.writeText(code).then(() => say('Code copied. Paste it in Munchmark → Me → MatFuel.'), () => say(code));
         }}>Copy code</button>
       </div>
-      <p className="fine">Using Munchmark from your home screen on an iPhone? Copy the code and paste it in Munchmark → Me → App settings → MatFuel. Foods from Munchmark are marked “from Munchmark”; edit them there. Removing one here keeps it off this app.</p>
+      <p className="fine">Using Munchmark from your home screen on an iPhone? Copy the code and paste it in Munchmark → Me → MatFuel. Foods from Munchmark are marked “from Munchmark”; edit them there. Removing one here keeps it off this app.</p>
       <div className="row2">
         <button type="button" className="btn ghost sm" onClick={onCheck}>Check now</button>
         {sure
