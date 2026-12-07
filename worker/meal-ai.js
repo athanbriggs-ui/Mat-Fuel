@@ -165,7 +165,7 @@ export function buildPrompt({profile, day, slots, pantry = {only: false, items: 
   }
   lines.push('');
   lines.push('Make new meal options for each meal below. Each option must land within 10% of that meal\'s protein, carbs and fat.');
-  lines.push('Lean on the favorite foods when they fit the meal\'s timing and rules; mix in variety. Give macros for each ingredient at the amount stated.');
+  lines.push('Lean on the favorite foods when they fit the meal\'s timing and rules; mix in variety. Give macros, fiber and sodium for each ingredient at the amount stated (cooked without added salt unless the food is salty itself).');
   lines.push('');
   for (const s of slots){
     lines.push(`Meal "${s.id}": ${s.label} (${s.time}). Target ${Math.round(s.target.P)} g protein, ${Math.round(s.target.C)} g carbs, ${Math.round(s.target.F)} g fat (about ${kcal(s.target)} kcal).`);
@@ -190,8 +190,8 @@ export const SCHEMA = {
         items: {type: 'ARRAY', items: {type: 'OBJECT', properties: {
           amount: {type: 'STRING'}, food: {type: 'STRING'},
           protein_g: {type: 'NUMBER'}, carbs_g: {type: 'NUMBER'}, fat_g: {type: 'NUMBER'},
-          grams: {type: 'NUMBER'}, pantry_item: {type: 'STRING'},
-        }, required: ['amount', 'food', 'grams', 'protein_g', 'carbs_g', 'fat_g']}},
+          grams: {type: 'NUMBER'}, fiber_g: {type: 'NUMBER'}, sodium_mg: {type: 'NUMBER'}, pantry_item: {type: 'STRING'},
+        }, required: ['amount', 'food', 'grams', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sodium_mg']}},
         why: {type: 'STRING'},
       }, required: ['name', 'items', 'why']}},
     }, required: ['meal', 'options']}},
@@ -221,21 +221,25 @@ export function cleanAnswer(answer, req){
       const name = str(o.name, 70), why = str(o.why, 320);
       if (!name || !why) continue;
       const items = [];
-      let P = 0, C = 0, F = 0, G = 0, bad = false;
+      let P = 0, C = 0, F = 0, G = 0, Fb = 0, Na = 0, bad = false;
+      const detail = [];
       for (const it of o.items){
         const food = str(it && it.food, 70), amount = str(it && it.amount, 30);
         const p = num(it && it.protein_g, -1, 200), c = num(it && it.carbs_g, -1, 300), f = num(it && it.fat_g, -1, 120);
         if (!food || p == null || c == null || f == null || p < 0 || c < 0 || f < 0) { bad = true; break; }
         if (only && !inPantry(it)) { bad = true; break; }
         P += p; C += c; F += f; G += num(it && it.grams, 0, 3000) || 0;
+        const fb = num(it && it.fiber_g, 0, 60) ?? 0, na = num(it && it.sodium_mg, 0, 5000) ?? 0;
+        Fb += fb; Na += na;
         items.push(amount ? `${amount} ${food}` : food);
+        detail.push({line: items[items.length - 1], P: r1(p), C: r1(c), F: r1(f), fiber: r1(fb), Na: Math.round(na)});
       }
       if (bad || BANNED.test([name, ...items].join(' ')) || /laxative|diuretic|sauna|sweat ?suit|diet pill|water pill/i.test(why)) continue;
       const k = 4 * P + 4 * C + 9 * F;
       if (target > 0 && (k < target * 0.7 || k > target * 1.35)) continue;
       if (s.target.P <= 3 && P > 6) continue;   // between matches: no protein
       if (light && G > 0 && k > 0 && (G / k) * 100 > MAX_LIGHT) continue;   // too heavy for before weigh-in
-      good.push({name, lines: items, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), why, ...(G > 0 ? {grams: Math.round(G)} : {}),
+      good.push({name, lines: items, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), why, ...(G > 0 ? {grams: Math.round(G)} : {}), fiber: r1(Fb), Na: Math.round(Na), detail,
         taste: o.taste === 'sweet' || o.taste === 'savory' ? o.taste : undefined, ...(only ? {pantry: true} : {})});
       if (good.length >= s.count) break;
     }
@@ -267,7 +271,7 @@ export function readEstimate(b){
 
 export function estimatePrompt({text, name}){
   return [
-    'Estimate this meal. One entry per ingredient with its amount and the protein, carbs and fat in grams for that amount.',
+    'Estimate this meal. One entry per ingredient with its amount, its weight, the protein, carbs, fat and fiber in grams, and the sodium in mg for that amount.',
     `Give it a short, plain name${name ? ` (they called it "${name}")` : ''}.`,
     'Reference values to use for these foods: ' + REFERENCE.join('; ') + '.',
     '',
@@ -280,18 +284,22 @@ export function estimatePrompt({text, name}){
 export function cleanEstimate(answer, fallbackName){
   const items = answer && Array.isArray(answer.items) ? answer.items.slice(0, 20) : [];
   const lines = [];
-  let P = 0, C = 0, F = 0, G = 0;
+  let P = 0, C = 0, F = 0, G = 0, Fb = 0, Na = 0;
+  const detail = [];
   for (const it of items){
     const food = str(it && it.food, 70), amount = str(it && it.amount, 30);
     const p = num(it && it.protein_g, -1, 300), c = num(it && it.carbs_g, -1, 400), f = num(it && it.fat_g, -1, 200);
     if (!food || p == null || c == null || f == null || p < 0 || c < 0 || f < 0) continue;
     P += p; C += c; F += f; G += num(it && it.grams, 0, 3000) || 0;
+    const fb = num(it && it.fiber_g, 0, 60) ?? 0, na = num(it && it.sodium_mg, 0, 5000) ?? 0;
+    Fb += fb; Na += na;
     lines.push(amount ? `${amount} ${food}` : food);
+    detail.push({line: lines[lines.length - 1], P: r1(p), C: r1(c), F: r1(f), fiber: r1(fb), Na: Math.round(na)});
   }
   const name = str(answer && answer.name, 70) || fallbackName || 'My meal';
   const k = 4 * P + 4 * C + 9 * F;
   if (!lines.length || k <= 0 || k > 4000 || BANNED.test([name, ...lines].join(' '))) return null;
-  return {name, lines, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), ...(G > 0 ? {grams: Math.round(G)} : {})};
+  return {name, lines, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), ...(G > 0 ? {grams: Math.round(G)} : {}), fiber: r1(Fb), Na: Math.round(Na), detail};
 }
 
 async function callGemini(env, fetcher, system, prompt, schema, temperature, images = []){
@@ -392,13 +400,16 @@ export function usdaFood(f, detail){
   const per100 = id => { const v = nutrient(f, id); return v != null && Number.isFinite(v) && size > 0 && /^(g|grm|ml|mlt)$/.test(unit) ? (v * size) / 100 : null; };
   const pick = (key, id) => { const v = label && label[key] ? Number(label[key].value) : NaN; return Number.isFinite(v) ? v : per100(id); };
   const P = pick('protein', 1003), C = pick('carbohydrates', 1005), F = pick('fat', 1004);
+  const Fb = pick('fiber', 1079), Na = pick('sodium', 1093);
+  const sg = size > 0 && /^(g|grm|ml|mlt)$/.test(unit) ? r1(size) : null;
   const kcalV = pick('calories', 1008);
   const unitWord = /^(g|grm)$/.test(unit) ? 'g' : /^(ml|mlt)$/.test(unit) ? 'ml' : unit;
   const serving = [str(f.householdServingFullText, 30), size > 0 ? `${r1(size)} ${unitWord}` : ''].filter(Boolean);
   return {
     name: str(title(f.description), 60), brand: str(title(f.brandName || f.brandOwner), 40), upc: digits(f.gtinUpc), fdcId: f.fdcId,
     serving: serving.length === 2 ? `${serving[0]} (${serving[1]})` : serving[0] || '',
-    ...(P != null && C != null && F != null ? {label: {P: r1(P), C: r1(C), F: r1(F), kcal: Math.round(kcalV != null ? kcalV : 4 * P + 4 * C + 9 * F)}} : {}),
+    ...(P != null && C != null && F != null ? {label: {P: r1(P), C: r1(C), F: r1(F), kcal: Math.round(kcalV != null ? kcalV : 4 * P + 4 * C + 9 * F),
+      ...(Fb != null ? {fiber: r1(Fb)} : {}), ...(Na != null ? {Na: Math.round(Na)} : {}), ...(sg ? {grams: sg} : {})}} : {}),
   };
 }
 
@@ -418,11 +429,15 @@ export function offFood(p, upc){
   const get = k => per ? val(`${k}_${per}`) * scale : null;
   const P = get('proteins'), C = get('carbohydrates'), F = get('fat');
   const kc = per ? val(`energy-kcal_${per}`) : null;
+  const fb = per && val(`fiber_${per}`) != null ? val(`fiber_${per}`) * scale : null;
+  const na = per && val(`sodium_${per}`) != null ? val(`sodium_${per}`) * scale : null;   // grams on Open Food Facts
+  const sg = per === 'serving' || scale !== 1 ? qty : per === '100g' ? 100 : 0;
   const serving = per === 'serving' || scale !== 1 ? size || (qty > 0 ? `${r1(qty)} g` : '') : per === '100g' ? '100 g' : size;
   const name = str(p.product_name_en || p.product_name || p.generic_name, 60);
   return {
     name, brand: str(String(p.brands || '').split(',')[0], 40), upc: digits(p.code) || upc, serving, source: 'Open Food Facts',
-    ...(P != null && C != null && F != null ? {label: {P: r1(P), C: r1(C), F: r1(F), kcal: Math.round(kc != null ? kc * scale : 4 * P + 4 * C + 9 * F)}} : {}),
+    ...(P != null && C != null && F != null ? {label: {P: r1(P), C: r1(C), F: r1(F), kcal: Math.round(kc != null ? kc * scale : 4 * P + 4 * C + 9 * F),
+      ...(fb != null ? {fiber: r1(fb)} : {}), ...(na != null ? {Na: Math.round(na * 1000)} : {}), ...(sg > 0 ? {grams: r1(sg)} : {})}} : {}),
   };
 }
 

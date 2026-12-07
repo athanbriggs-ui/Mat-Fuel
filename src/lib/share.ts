@@ -4,6 +4,8 @@ import { AI_PROXY } from '../config';
 import type { AppState } from '../state';
 import type { Profile } from '../types';
 import { eaten, planDay } from './dayplan';
+import { brandFoods } from './pantry';
+import { plan } from '../data/plan';
 import { addDays, computeTargets, GOALS, isoDate, parseDate } from './profile';
 import { dayInfo, eventTitle, type Kind } from './schedule';
 
@@ -48,6 +50,7 @@ export function buildShared(s: AppState, today: string): Shared | null {
   if (!p) return null;
   const t = computeTargets(p);
   const pool = { ...s.ai, ...s.mine };
+  const meals = brandFoods(plan, s.pantry).plan;   // only the numbers of what was eaten go to the coach, never the pantry
   const from = (n: number) => isoDate(addDays(parseDate(today)!, -n));
   const days: SharedDay[] = [];
   for (let i = DAYS_SENT - 1; i >= 0; i--) {
@@ -55,7 +58,7 @@ export function buildShared(s: AppState, today: string): Shared | null {
     const ds = s.days[date];
     if (!ds || (!Object.keys(ds.sel).length && !ds.water)) continue;
     const dp = planDay(date, p, s.flex, t);
-    const e = eaten(dp, ds.sel, pool);
+    const e = eaten(dp, ds.sel, pool, meals);
     days.push({
       date, kind: dp.info.kind,
       ...(dp.info.event ? { event: eventTitle(dp.info.event) } : {}),

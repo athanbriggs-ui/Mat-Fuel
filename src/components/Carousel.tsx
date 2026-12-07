@@ -5,6 +5,8 @@ import { seasoningsFor } from '../lib/season';
 import { Check, Left, Right } from './Icons';
 
 const r0 = (n: number) => Math.round(n);
+const r1 = (n: number) => String(Math.round(n * 10) / 10);
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
 function OptionCard({ o, on, onPick, seasonId, onSeason }: {
   o: ShownOption; on: boolean; onPick: () => void; seasonId?: string; onSeason?: (id: string) => void;
@@ -37,6 +39,32 @@ function OptionCard({ o, on, onPick, seasonId, onSeason }: {
       </span>
       <ul className="ings" id={`${id}-i`}>{o.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
       {o.grams ? <span className="opt-weight tnum">Total weight <b>{weightText(o.grams)}</b></span> : null}
+      {o.detail?.some(d => d.brand) && (
+        <span className="opt-brand">Uses your {[...new Set(o.detail.filter(d => d.brand).map(d => d.brand))].join(', ')} label</span>
+      )}
+      <details className="opt-more" onClick={stop} onKeyDown={stop}>
+        <summary>Nutrition details{o.fiber != null || o.Na != null ? <span className="tnum"> · fiber {r1(o.fiber ?? 0)} g · sodium {fmt(o.Na ?? 0)} mg</span> : null}</summary>
+        <dl className="nut tnum">
+          <div><dt>Calories</dt><dd>{r0(m.kcal)}</dd></div>
+          <div><dt>Protein</dt><dd>{r1(m.P)} g</dd></div>
+          <div><dt>Carbs</dt><dd>{r1(m.C)} g</dd></div>
+          <div><dt>Fat</dt><dd>{r1(m.F)} g</dd></div>
+          <div><dt>Fiber</dt><dd>{o.fiber != null ? `${r1(o.fiber)} g` : 'not known'}</dd></div>
+          <div><dt>Sodium</dt><dd>{o.Na != null ? `${fmt(o.Na)} mg` : 'not known'}</dd></div>
+          {o.grams ? <div className="wide"><dt>Weight</dt><dd>{weightText(o.grams)}</dd></div> : null}
+        </dl>
+        {o.detail && o.detail.length > 0 && (
+          <ul className="nut-items">
+            {o.detail.map((d, i) => (
+              <li key={i}>
+                <span className="ni-name">{d.line}{d.brand ? <span className="sub"> · your {d.brand}</span> : null}</span>
+                <span className="ni-nums tnum">{r0(4 * d.P + 4 * d.C + 9 * d.F)} cal · {r1(d.P)}P {r1(d.C)}C {r1(d.F)}F{d.fiber != null ? ` · fiber ${r1(d.fiber)} g` : ''}{d.Na != null ? ` · sodium ${fmt(d.Na)} mg` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="fine">{o.source === 'library' ? 'Built-in foods use typical US label values, cooked without added salt; your pantry’s labels replace them.' : 'Estimated by Gemini or from what you typed.'} Seasoning adds a little sodium if it has salt or soy sauce.</p>
+      </details>
       {onSeason && (
         <span className="season" onClick={stop} onKeyDown={stop}>
           <label htmlFor={`${id}-s`}>Seasoning</label>

@@ -119,7 +119,8 @@ describe('meal estimate', () => {
       { food: 'white rice', amount: '1 cup', protein_g: 4, carbs_g: 45, fat_g: 0.4 },
       { food: 'mystery', amount: '1', protein_g: -3, carbs_g: 1, fat_g: 1 },
     ] }, 'x');
-    expect(m).toEqual({ name: 'Chicken bowl', lines: ['6 oz chicken breast', '1 cup white rice'], P: 56, C: 45, F: 6.4 });
+    expect(m).toMatchObject({ name: 'Chicken bowl', lines: ['6 oz chicken breast', '1 cup white rice'], P: 56, C: 45, F: 6.4, fiber: 0, Na: 0 });
+    expect(m!.detail).toHaveLength(2);
   });
   it('adds up the total weight when Gemini gives grams', () => {
     const m = cleanEstimate({ name: 'Bowl', items: [
@@ -285,11 +286,15 @@ describe('barcode lookup (USDA)', () => {
   it('a branded food: label numbers per serving', () => {
     expect(usdaFood(branded, { labelNutrients: { protein: { value: 3 }, carbohydrates: { value: 36 }, fat: { value: 0 }, calories: { value: 160 } } })).toEqual({
       name: 'Long Grain Enriched Rice', brand: 'Great Value', upc: '078742351865', fdcId: 2345, serving: '1/4 cup (45 g)',
-      label: { P: 3, C: 36, F: 0, kcal: 160 },
+      label: { P: 3, C: 36, F: 0, kcal: 160, grams: 45 },
     });
   });
+  it('fiber and sodium from the label', () => {
+    expect(usdaFood(branded, { labelNutrients: { protein: { value: 17 }, carbohydrates: { value: 6 }, fat: { value: 0 }, calories: { value: 90 }, fiber: { value: 0 }, sodium: { value: 60 } } }).label)
+      .toEqual({ P: 17, C: 6, F: 0, kcal: 90, fiber: 0, Na: 60, grams: 45 });
+  });
   it('without the label, works it out from the per-100 g values and the serving size', () => {
-    expect(usdaFood(branded).label).toEqual({ P: 3, C: 36, F: 0, kcal: 160 });
+    expect(usdaFood(branded).label).toEqual({ P: 3, C: 36, F: 0, kcal: 160, grams: 45 });
   });
   it('POST /food finds the barcode (leading zeros don\'t matter), with no team code needed', async () => {
     const f = usda([{ ...branded, gtinUpc: '999' }, branded]);
@@ -337,11 +342,15 @@ describe('barcode lookup (Open Food Facts)', () => {
     nutriments: { proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, 'energy-kcal_100g': 539 } };
   it('per-100 g numbers are scaled to one serving', () => {
     expect(offFood(product, '3017620422003')).toEqual({ name: 'Nutella', brand: 'Ferrero', upc: '3017620422003', serving: '15 g', source: 'Open Food Facts',
-      label: { P: 0.9, C: 8.6, F: 4.6, kcal: 81 } });
+      label: { P: 0.9, C: 8.6, F: 4.6, kcal: 81, grams: 15 } });
   });
   it('uses per-serving numbers when the label has them', () => {
     const f = offFood({ ...product, nutriments: { ...product.nutriments, proteins_serving: 1, carbohydrates_serving: 9, fat_serving: 5, 'energy-kcal_serving': 80 } }, 'x');
-    expect(f.label).toEqual({ P: 1, C: 9, F: 5, kcal: 80 });
+    expect(f.label).toEqual({ P: 1, C: 9, F: 5, kcal: 80, grams: 15 });
+  });
+  it('fiber and sodium (grams on Open Food Facts) come through in mg', () => {
+    const f = offFood({ ...product, nutriments: { ...product.nutriments, fiber_100g: 3.4, sodium_100g: 0.04 } }, 'x');
+    expect(f.label).toMatchObject({ fiber: 0.5, Na: 6, grams: 15 });
   });
   it('no serving size: per 100 g', () => {
     expect(offFood({ ...product, serving_size: '', serving_quantity: undefined }, 'x')).toMatchObject({ serving: '100 g', label: { P: 6.3 } });

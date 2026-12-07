@@ -419,3 +419,28 @@ input[type="search"]{width:100%;border:2px solid var(--stroke);background:var(--
 .season label{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .season select{min-height:42px;padding:8px 10px;font-size:15px}
 .season-mix{font-size:13px;color:var(--muted)}
+
+/* nutrition details dropdown on each meal card, and the day's fiber and sodium */
+.opt-brand{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.opt-more{margin-top:10px;border-top:1px dashed var(--line,#ccc);padding-top:8px;font-size:14px}
+.opt-more summary{cursor:pointer;font-weight:650;list-style-position:inside;padding:4px 0;min-height:32px}
+.opt-more summary span{font-weight:400;color:var(--muted)}
+.nut{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:8px 0}
+.nut div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,0,0,.06);padding:2px 0}
+.nut dt{color:var(--muted)} .nut dd{margin:0;font-weight:650}
+.nut-items{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.nut-items li{display:grid;gap:1px}
+.ni-name{font-weight:600} .ni-nums{font-size:13px;color:var(--muted)}
+.extras{margin-top:12px}
+.extras-row{display:flex;gap:18px;margin:0 0 4px;font-size:15px}
+
+/* pantry: your brand's label numbers */
+.pl-uses{display:block;font-size:13px;color:var(--ink);font-weight:600;margin-top:2px}
+.lab-edit{margin-top:6px;font-size:14px}
+.lab-edit summary{cursor:pointer;color:var(--green-ink,#1f6b3a);font-weight:650;min-height:32px;padding:4px 0}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
+.lab-f{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px}
+.lab-f span{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.lab-f input{width:100%;min-width:0;font-size:16px;padding:6px 8px}
+.lab-f i{font-style:normal;font-size:13px;color:var(--muted)}
+.nut div.wide{grid-column:1/-1}

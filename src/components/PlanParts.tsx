@@ -68,8 +68,11 @@ function MacroRow({ label, cls, actual, target, unit, b = band(target), note }: 
   );
 }
 
-export function TotalsCard({ totals, target, timing, phase, bigCut, onReset }: {
+const r1 = (n: number) => String(Math.round(n * 10) / 10);
+
+export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, extras, lowFiber }: {
   totals: Macros; target: Macros; timing: CarbTiming | null; phase: { before: number; after: number }; bigCut: boolean; onReset: () => void;
+  extras?: { fiber: number; Na: number; missing: number; any: boolean }; lowFiber?: boolean;
 }) {
   const pb = proteinBand(target.P, bigCut);
   const left = target.kcal - totals.kcal;
@@ -87,6 +90,18 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset }: {
         <MacroRow label="Carbs" cls="m-carbs" actual={totals.C} target={target.C} unit=" g" />
         <MacroRow label="Fat" cls="m-fat" actual={totals.F} target={target.F} unit=" g" />
       </div>
+      {extras && (
+        <div className="extras" role="group" aria-label="Fiber and sodium">
+          <p className="extras-row tnum">
+            <span><b>Fiber</b> {extras.any ? `${r1(extras.fiber)} g` : '–'}</span>
+            <span><b>Sodium</b> {extras.any ? `${fmt(extras.Na)} mg` : '–'}</span>
+          </p>
+          <p className="fine">
+            {lowFiber ? 'Low-fiber day: this number should stay well under a normal day’s. ' : ''}
+            Keep salt normal; don’t cut it before weigh-in.{extras.missing ? ` ${extras.missing} picked meal${extras.missing > 1 ? 's don’t' : ' doesn’t'} have fiber and sodium numbers, so ${extras.missing > 1 ? 'they aren’t' : 'it isn’t'} counted.` : ''}
+          </p>
+        </div>
+      )}
       {timing && (
         <div className="timing">
           <div className="mrow-top">

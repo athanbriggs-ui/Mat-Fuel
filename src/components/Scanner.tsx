@@ -150,7 +150,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
         <div className="scan-result">
           <p className="scan-food"><b>{step.food.name}</b>{step.food.brand ? <span className="sub"> · {step.food.brand}</span> : null}</p>
           {step.food.label
-            ? <p className="fine tnum">Per {step.food.serving || 'serving'}: {step.food.label.kcal} cal · {step.food.label.P} g protein · {step.food.label.C} g carbs · {step.food.label.F} g fat</p>
+            ? <p className="fine tnum">Per {step.food.serving || 'serving'}: {step.food.label.kcal} cal · {step.food.label.P} g protein · {step.food.label.C} g carbs · {step.food.label.F} g fat{step.food.label.fiber != null ? ` · ${step.food.label.fiber} g fiber` : ''}{step.food.label.Na != null ? ` · ${step.food.label.Na} mg sodium` : ''}</p>
             : <p className="fine">No nutrition numbers listed for this one.</p>}
           {step.food.source && <p className="fine">From {step.food.source}.</p>}
           {nameFields}

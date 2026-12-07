@@ -1,6 +1,6 @@
 // Calculation rules from SPEC.md section 5, with the team's on-target ranges (config RANGES).
 import { RANGES } from '../config';
-import type { DayType, Food, Macros, Macros3, Option, Plan, Slot } from '../types';
+import type { DayType, Detail, Food, Macros, Macros3, Option, Plan, Slot } from '../types';
 
 export const kcalOf = (m: Macros3): number => 4 * m.P + 4 * m.C + 9 * m.F;
 const withKcal = (m: Macros3): Macros => ({ P: m.P, C: m.C, F: m.F, kcal: kcalOf(m) });
@@ -134,3 +134,28 @@ export const itemsGrams = (items: [string, number][], foods: Record<string, Food
 
 export const round = (n: number) => Math.round(n);
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** Fiber (g) and sodium (mg) of a built-in meal's items. */
+export function itemsExtras(items: [string, number][], foods: Record<string, Food>) {
+  let fiber = 0, Na = 0;
+  for (const [id, q] of items) { const f = foods[id]; if (f) { fiber += f.fiber * q; Na += f.Na * q; } }
+  return { fiber: Math.round(fiber * 10) / 10, Na: Math.round(Na) };
+}
+/** Each ingredient's numbers, for the details dropdown. */
+export const itemsDetail = (items: [string, number][], foods: Record<string, Food>): Detail[] => items.filter(([id]) => foods[id]).map(([id, q]) => {
+  const f = foods[id], r = (n: number) => Math.round(n * 10) / 10;
+  return { line: ingredientText(f, q), P: r(f.P * q), C: r(f.C * q), F: r(f.F * q), fiber: r(f.fiber * q), Na: Math.round(f.Na * q), ...(f.brand ? { brand: f.brand } : {}) };
+});
+
+/** The day's fiber and sodium from the picked meals; `missing` counts picked meals whose numbers aren't known. */
+export function dayExtras(slots: Pick<Slot, 'id' | 'mult'>[], picked: Record<string, { fiber?: number; Na?: number } | undefined>) {
+  let fiber = 0, Na = 0, missing = 0, any = false;
+  for (const s of slots) {
+    const p = picked[s.id];
+    if (!p) continue;
+    any = true;
+    if (p.fiber == null && p.Na == null) { missing++; continue; }
+    fiber += (p.fiber ?? 0) * s.mult; Na += (p.Na ?? 0) * s.mult;
+  }
+  return { fiber: Math.round(fiber * 10) / 10, Na: Math.round(Na), missing, any };
+}

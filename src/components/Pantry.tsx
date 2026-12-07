@@ -1,16 +1,17 @@
 // The pantry screen: optional. List what's at home (barcode scan, Gemini from a list or photos, or typing),
 // and choose whether meal ideas use only those foods.
 import { useMemo, useState } from 'react';
-import type { PantryItem, Plan, Profile } from '../types';
+import type { Label, PantryItem, Plan, Profile } from '../types';
 import { aiAvailable, readPantryAi, type PantryGuess } from '../lib/ai';
-import { CATEGORIES, foodsIn, guessCategory, makeable, pantryId, pantryUse, splitTyped, BASIC_FOODS } from '../lib/pantry';
+import { CATEGORIES, foodsIn, guessCategory, makeable, pantryId, pantryUse, servingGrams, splitTyped, BASIC_FOODS } from '../lib/pantry';
 import { shrinkPhoto } from '../lib/photo';
 import { todayIso } from '../lib/schedule';
 import { ScanSheet } from './Scanner';
 import { Barcode, Camera, Left, Sparkle } from './Icons';
 
-export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemove, onClear, onOnly, say }: {
+export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemove, onClear, onOnly, say, used = {}, onLabel }: {
   items: PantryItem[]; profile: Profile; plan: Plan; canAi: boolean;
+  used?: Record<string, string>; onLabel?: (id: string, serving: string, label: Label | null) => void;
   onBack: () => void; onAdd: (items: PantryItem[]) => void; onRemove: (id: string) => void; onClear: () => void;
   onOnly: (only: boolean) => void; say: (m: string) => void;
 }) {
@@ -123,7 +124,7 @@ export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemov
               )}
             </>
           ) : (
-            <p className="fine">Photo scanning uses Gemini, so it needs AI meal ideas turned on in Profile (18+ and the team code).</p>
+            <p className="fine">Photo scanning uses Gemini, so it needs AI meal ideas turned on in Profile (18+).</p>
           )}
         </div>
         {err && <p className="err" role="alert">{err}</p>}
@@ -168,8 +169,12 @@ export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemov
                   <span className="pl-main">
                     <span className="pl-name">{it.name}{it.amount ? <span className="sub"> · {it.amount}</span> : null}{foodsIn(it.name).some(f => !BASIC_FOODS.has(f)) ? <span className="pl-plan" title="Used by the plan’s built-in meals"> · in the plan</span> : null}</span>
                     {(it.brand || it.label) && (
-                      <span className="pl-sub tnum">{[it.brand, it.label ? `${it.serving ? `per ${it.serving}: ` : ''}${it.label.kcal} cal · ${it.label.P}P ${it.label.C}C ${it.label.F}F` : ''].filter(Boolean).join(' · ')}</span>
+                      <span className="pl-sub tnum">{[it.brand, it.label ? `${it.serving ? `per ${it.serving}: ` : ''}${it.label.kcal} cal · ${it.label.P}P ${it.label.C}C ${it.label.F}F${it.label.fiber != null ? ` · ${it.label.fiber} g fiber` : ''}${it.label.Na != null ? ` · ${it.label.Na} mg sodium` : ''}` : ''].filter(Boolean).join(' · ')}</span>
                     )}
+                    {Object.entries(used).filter(([, pid]) => pid === it.id).map(([fid]) => (
+                      <span key={fid} className="pl-uses">Your meals use this label for {plan.foods[fid]?.name ?? fid}</span>
+                    ))}
+                    {onLabel && foodsIn(it.name).some(f => !BASIC_FOODS.has(f)) && <LabelEditor item={it} onSave={(sv, l) => onLabel(it.id, sv, l)} />}
                   </span>
                   <button type="button" className="xbtn" aria-label={`Remove ${it.name}`} onClick={() => onRemove(it.id)}>×</button>
                 </li>
@@ -189,5 +194,53 @@ export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemov
 
       {scan && <ScanSheet onClose={() => setScan(false)} onAdd={it => onAdd([it])} />}
     </main>
+  );
+}
+
+/** Type the Nutrition Facts from the package, so meals with this food use its real numbers. */
+function LabelEditor({ item, onSave }: { item: PantryItem; onSave: (serving: string, label: Label | null) => void }) {
+  const l = item.label;
+  const g0 = servingGrams(item);
+  const [v, setV] = useState({
+    grams: g0 ? String(+g0.toFixed(1)) : '', kcal: l ? String(l.kcal) : '', P: l ? String(l.P) : '', C: l ? String(l.C) : '', F: l ? String(l.F) : '',
+    fiber: l?.fiber != null ? String(l.fiber) : '', Na: l?.Na != null ? String(l.Na) : '',
+  });
+  const [open, setOpen] = useState(false);
+  const num = (s: string, hi: number) => s.trim() !== '' && Number.isFinite(+s) && +s >= 0 && +s <= hi;
+  const ok = num(v.grams, 2000) && +v.grams > 0 && num(v.P, 200) && num(v.C, 300) && num(v.F, 150) && (v.kcal.trim() === '' || num(v.kcal, 3000))
+    && (v.fiber.trim() === '' || num(v.fiber, 100)) && (v.Na.trim() === '' || num(v.Na, 10000));
+  const field = (k: keyof typeof v, label: string, unit: string) => (
+    <label className="lab-f"><span>{label}</span>
+      <input type="text" inputMode="decimal" value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} aria-label={`${label} (${unit})`} />
+      <i>{unit}</i>
+    </label>
+  );
+  const save = () => {
+    if (!ok) return;
+    const P = +v.P, C = +v.C, F = +v.F;
+    setOpen(false);
+    onSave(`${+v.grams} g`, {
+      P, C, F, kcal: v.kcal.trim() ? Math.round(+v.kcal) : Math.round(4 * P + 4 * C + 9 * F), grams: +v.grams,
+      ...(v.fiber.trim() ? { fiber: +v.fiber } : {}), ...(v.Na.trim() ? { Na: Math.round(+v.Na) } : {}),
+    });
+  };
+  return (
+    <details className="lab-edit" open={open} onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>{l ? 'Edit label numbers' : 'Add label numbers (your brand)'}</summary>
+      <p className="fine">Copy them from the Nutrition Facts on the package, for one serving (drinks: the serving in ml). Meals with this food then use your brand’s numbers.</p>
+      <div className="lab-grid">
+        {field('grams', 'Serving size', 'g')}
+        {field('kcal', 'Calories', 'cal')}
+        {field('P', 'Protein', 'g')}
+        {field('C', 'Total carbs', 'g')}
+        {field('F', 'Total fat', 'g')}
+        {field('fiber', 'Fiber', 'g')}
+        {field('Na', 'Sodium', 'mg')}
+      </div>
+      <div className="row2">
+        {l && <button type="button" className="btn ghost sm" onClick={() => onSave(item.serving ?? '', null)}>Remove label</button>}
+        <button type="button" className="btn primary sm" disabled={!ok} onClick={save}>Save label</button>
+      </div>
+    </details>
   );
 }

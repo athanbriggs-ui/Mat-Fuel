@@ -8,6 +8,9 @@ export interface Food {
   per: number; P: number; C: number; F: number;
   g: number;            // grams in `per` of `unit` (ml for drinks)
   liquid?: boolean;     // shown in ml and fl oz
+  fiber: number;        // grams of fiber in `per` of `unit`
+  Na: number;           // mg of sodium in `per` of `unit`
+  brand?: string;       // set when the wrestler's pantry item (its label) replaced the built-in numbers
 }
 export interface Option {
   name: string;
@@ -57,6 +60,11 @@ export interface Profile {
   pantry: { only: boolean };   // only suggest meals made from what's in the pantry
 }
 
+/** A Nutrition Facts label, per serving. grams: the serving's weight (ml for drinks), when known. */
+export interface Label { kcal: number; P: number; C: number; F: number; fiber?: number; Na?: number; grams?: number }
+/** One ingredient's numbers in a meal's details. */
+export interface Detail { line: string; P: number; C: number; F: number; fiber?: number; Na?: number; brand?: string }
+
 export type PantryCategory = 'protein' | 'grains' | 'produce' | 'dairy' | 'snacks' | 'drinks' | 'other';
 /** Something in the wrestler's pantry or fridge: scanned (USDA), listed by Gemini, or typed. */
 export interface PantryItem {
@@ -67,7 +75,7 @@ export interface PantryItem {
   brand?: string;
   upc?: string;
   serving?: string;            // "1 cup (45 g)", from the label
-  label?: { kcal: number; P: number; C: number; F: number };   // per serving, from USDA
+  label?: Label;               // per serving, from the package (scanned) or typed in
   source: 'scan' | 'gemini' | 'typed';
   added: string;               // yyyy-mm-dd
 }
@@ -82,6 +90,9 @@ export interface ShownOption {
   why: string;
   pantry?: boolean;            // made only from foods in the pantry
   grams?: number;              // total weight of the meal (drinks counted as 1 g per ml)
+  fiber?: number;              // grams, when known
+  Na?: number;                 // mg of sodium, when known
+  detail?: Detail[];           // per ingredient, for the details dropdown
 }
 
 /** A Gemini option (through the team server), or a teammate's own meal (key 'my:…'). */
@@ -94,4 +105,6 @@ export interface AiOption {
   taste?: 'sweet' | 'savory';
   pantry?: boolean;            // Gemini made it from the pantry only (checked on the server)
   grams?: number;              // total weight, when known
+  fiber?: number; Na?: number; // when known
+  detail?: Detail[];
 }

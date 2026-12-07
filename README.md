@@ -8,6 +8,8 @@ A phone-first meal planner for the team. Each teammate answers four questions (f
 - **Weight log:** wrestlers log a weigh-in on any day; the newest one becomes "weight now" and the plan follows it. A small chart shows the last two weeks, and losing faster than 1.5% of body weight a week gets a talk-to-your-coach note.
 - **Leniency** (Profile, off by default): a few fewer calories on most days pay for one bigger flex day a week. See below.
 - **Three reminders each time the app opens:** the team's two (dehydration and performance; enjoy life outside wrestling) and the wrestler's own, which they write or pick from ideas, in the reminder box or in Profile.
+- **Nutrition details:** every meal card has a dropdown with calories, protein, carbs, fat, fiber, sodium and weight, per ingredient and in total. Fiber and sodium add up in the day's totals.
+- **Your brands:** a pantry food with label numbers (scanned, or typed in from the package) replaces the built-in numbers for that food in every meal, so your Greek yogurt counts as your Greek yogurt.
 - **Pantry** (optional): list what's at home by scanning barcodes (looked up in USDA's food list, then Open Food Facts), typing, or letting Gemini read a list or photos of the shelves, and choose **Only suggest meals I can make from my pantry**. Wrestlers who skip it just take the plan's ideas to whoever buys the groceries. See below.
 - **Coach view** (optional): wrestlers who turn on **Share with my coach** send their log to the team server; the coach opens `…/#coach` with a separate coach code. See below.
 - No accounts, no analytics. Each phone keeps its own profile; nothing leaves it unless the wrestler turns on AI ideas or coach sharing, or scans a barcode.

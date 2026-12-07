@@ -137,3 +137,43 @@ export function validBarcode(code: string): boolean {
   const sum = d.reverse().reduce((a, n, i) => a + n * (i % 2 === 0 ? 3 : 1), 0);
   return (10 - (sum % 10)) % 10 === check;
 }
+
+/** The serving's weight in grams (ml for drinks), from the label or the serving text ("1 container (170 g)"). */
+export function servingGrams(it: Pick<PantryItem, 'serving' | 'label'>): number | null {
+  if (it.label?.grams && it.label.grams > 0) return it.label.grams;
+  const m = /(\d+(?:\.\d+)?)\s*(g|grams?|ml|mL)\b/.exec(it.serving ?? '');
+  if (m) return +m[1];
+  const oz = /(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b/i.exec(it.serving ?? '');
+  return oz ? +oz[1] * 28.35 : null;
+}
+
+/**
+ * The wrestler's own brands: a pantry item with label numbers (scanned or typed in) replaces the built-in
+ * numbers for the food it is, in every meal ("Chobani nonfat Greek yogurt" → Greek yogurt). The newest
+ * item wins when two match. A label far off the built-in food (wrong match, typo) is ignored.
+ */
+export function brandFoods(plan: Plan, items: PantryItem[]): { plan: Plan; used: Record<string, string> } {
+  const foods = { ...plan.foods };
+  const used: Record<string, string> = {};   // food id → pantry item id
+  const newest = [...items].sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : 0));
+  for (const it of newest) {
+    const l = it.label, sg = servingGrams(it);
+    if (!l || !sg) continue;
+    for (const id of foodsIn(it.name)) {
+      const f = plan.foods[id];
+      if (!f || used[id] || BASIC_FOODS.has(id)) continue;
+      const k = f.g / sg;
+      const P = l.P * k, C = l.C * k, F = l.F * k;
+      const kcal = 4 * P + 4 * C + 9 * F, base = 4 * f.P + 4 * f.C + 9 * f.F;
+      if (base > 0 && (kcal < base / 3 || kcal > base * 3)) continue;
+      const r = (n: number) => Math.round(n * 100) / 100;
+      foods[id] = {
+        ...f, P: r(P), C: r(C), F: r(F),
+        fiber: l.fiber != null ? r(l.fiber * k) : f.fiber, Na: l.Na != null ? Math.round(l.Na * k) : f.Na,
+        brand: (it.brand && !norm(it.name).includes(norm(it.brand)) ? `${it.brand} ${it.name}` : it.name).slice(0, 60),
+      };
+      used[id] = it.id;
+    }
+  }
+  return { plan: Object.keys(used).length ? { ...plan, foods } : plan, used };
+}

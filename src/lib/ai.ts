@@ -1,6 +1,6 @@
 // Talks to the team's AI server (worker/meal-ai.js). The Gemini key lives there, never in the app.
 import { AI_PROXY } from '../config';
-import type { AiOption, DayType, PantryCategory, PantryItem, Profile } from '../types';
+import type { AiOption, DayType, Detail, Label, PantryCategory, PantryItem, Profile } from '../types';
 import { pantryForAi } from './pantry';
 import { GOALS } from './profile';
 import { textAvoided } from './prefs';
@@ -59,18 +59,27 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
     out[a.slot.id] = got
       .filter(o => o && typeof o.name === 'string' && Array.isArray(o.lines) && !textAvoided([o.name, ...o.lines].join(' '), profile.avoid))
       .map(o => ({ key: newKey(), name: o.name, lines: o.lines.map(String), P: +o.P || 0, C: +o.C || 0, F: +o.F || 0, why: String(o.why || ''), taste: o.taste,
-        ...(+(o.grams ?? 0) > 0 ? { grams: Math.round(+(o.grams ?? 0)) } : {}), ...(o.pantry ? { pantry: true } : {}) }));
+        ...(+(o.grams ?? 0) > 0 ? { grams: Math.round(+(o.grams ?? 0)) } : {}), ...extrasOf(o), ...(o.pantry ? { pantry: true } : {}) }));
   }
   return out;
 }
 
-export interface Estimate { name: string; lines: string[]; P: number; C: number; F: number; grams?: number }
+export interface Estimate { name: string; lines: string[]; P: number; C: number; F: number; grams?: number; fiber?: number; Na?: number; detail?: Detail[] }
+/** Fiber, sodium and the per-ingredient numbers the server sent, checked. */
+function extrasOf(o: { fiber?: unknown; Na?: unknown; detail?: unknown }): Pick<AiOption, 'fiber' | 'Na' | 'detail'> {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
+  const fiber = n(o.fiber), Na = n(o.Na);
+  const detail = Array.isArray(o.detail) ? o.detail.slice(0, 20).filter(d => d && typeof d.line === 'string').map((d): Detail => ({
+    line: String(d.line).slice(0, 110), P: n(d.P) ?? 0, C: n(d.C) ?? 0, F: n(d.F) ?? 0, ...(n(d.fiber) != null ? { fiber: n(d.fiber) } : {}), ...(n(d.Na) != null ? { Na: n(d.Na) } : {}),
+  })) : undefined;
+  return { ...(fiber != null ? { fiber } : {}), ...(Na != null ? { Na } : {}), ...(detail && detail.length ? { detail } : {}) };
+}
 /** Gemini counts a meal the teammate typed ("2 eggs, toast with jam, a banana"). */
 export async function estimateMeal(profile: Profile, text: string, name: string): Promise<Estimate> {
   const j = await post('/estimate', { code: profile.ai.code.trim(), text, name }, 40e3);
   const m = j && j.meal;
   if (!m || !Array.isArray(m.lines)) throw new AiError('server', 'Gemini couldn’t count that meal.');
-  return { name: String(m.name || name || 'My meal'), lines: m.lines.map(String), P: +m.P || 0, C: +m.C || 0, F: +m.F || 0, ...(+m.grams > 0 ? { grams: Math.round(+m.grams) } : {}) };
+  return { name: String(m.name || name || 'My meal'), lines: m.lines.map(String), P: +m.P || 0, C: +m.C || 0, F: +m.F || 0, ...(+m.grams > 0 ? { grams: Math.round(+m.grams) } : {}), ...extrasOf(m) };
 }
 
 export interface PantryGuess { name: string; category: PantryCategory; amount?: string }
@@ -80,7 +89,7 @@ export async function readPantryAi(profile: Profile, text: string, images: { mim
   return Array.isArray(j?.items) ? j.items : [];
 }
 
-export interface BarcodeFood { name: string; brand: string; upc: string; serving: string; source?: string; label?: { kcal: number; P: number; C: number; F: number } }
+export interface BarcodeFood { name: string; brand: string; upc: string; serving: string; source?: string; label?: Label }
 /** A scanned barcode, looked up by the team server in USDA FoodData Central, then Open Food Facts. Null when neither has it. */
 export async function lookupBarcode(upc: string): Promise<BarcodeFood | null> {
   try {

@@ -8,7 +8,9 @@
       "P": 6,
       "C": 0.5,
       "F": 5,
-      "g": 50
+      "g": 50,
+      "fiber": 0,
+      "Na": 70
     },
     "ewhite": {
       "name": "liquid egg whites",
@@ -18,7 +20,9 @@
       "P": 6.5,
       "C": 0.5,
       "F": 0,
-      "g": 61
+      "g": 61,
+      "fiber": 0,
+      "Na": 100
     },
     "whey": {
       "name": "scoop whey protein",
@@ -28,7 +32,9 @@
       "P": 25,
       "C": 3,
       "F": 1.5,
-      "g": 32
+      "g": 32,
+      "fiber": 1,
+      "Na": 130
     },
     "skim": {
       "name": "skim milk",
@@ -39,7 +45,9 @@
       "C": 12,
       "F": 0,
       "g": 240,
-      "liquid": true
+      "liquid": true,
+      "fiber": 0,
+      "Na": 105
     },
     "choc": {
       "name": "lowfat chocolate milk",
@@ -50,7 +58,9 @@
       "C": 26,
       "F": 2.5,
       "g": 240,
-      "liquid": true
+      "liquid": true,
+      "fiber": 1,
+      "Na": 165
     },
     "banana": {
       "name": "medium banana",
@@ -60,7 +70,9 @@
       "P": 1,
       "C": 27,
       "F": 0,
-      "g": 118
+      "g": 118,
+      "fiber": 3.1,
+      "Na": 1
     },
     "berries": {
       "name": "berries",
@@ -70,7 +82,9 @@
       "P": 0.5,
       "C": 10,
       "F": 0,
-      "g": 74
+      "g": 74,
+      "fiber": 1.7,
+      "Na": 1
     },
     "pineapple": {
       "name": "pineapple chunks",
@@ -80,7 +94,9 @@
       "P": 0.5,
       "C": 11,
       "F": 0,
-      "g": 83
+      "g": 83,
+      "fiber": 1.2,
+      "Na": 1
     },
     "honey": {
       "name": "honey",
@@ -90,7 +106,9 @@
       "P": 0,
       "C": 17,
       "F": 0,
-      "g": 21
+      "g": 21,
+      "fiber": 0,
+      "Na": 1
     },
     "jam": {
       "name": "jam",
@@ -100,7 +118,9 @@
       "P": 0,
       "C": 13,
       "F": 0,
-      "g": 20
+      "g": 20,
+      "fiber": 0.2,
+      "Na": 6
     },
     "rice": {
       "name": "cooked white rice",
@@ -110,7 +130,9 @@
       "P": 4,
       "C": 45,
       "F": 0,
-      "g": 158
+      "g": 158,
+      "fiber": 0.6,
+      "Na": 2
     },
     "bread": {
       "name": "slice white bread",
@@ -120,7 +142,9 @@
       "P": 2,
       "C": 13,
       "F": 1,
-      "g": 28
+      "g": 28,
+      "fiber": 0.7,
+      "Na": 130
     },
     "bagel": {
       "name": "plain bagel",
@@ -130,7 +154,9 @@
       "P": 10,
       "C": 50,
       "F": 1.5,
-      "g": 105
+      "g": 105,
+      "fiber": 2,
+      "Na": 440
     },
     "muffin": {
       "name": "English muffin",
@@ -140,7 +166,9 @@
       "P": 4,
       "C": 25,
       "F": 1,
-      "g": 57
+      "g": 57,
+      "fiber": 1.5,
+      "Na": 230
     },
     "oats": {
       "name": "dry rolled oats",
@@ -150,7 +178,9 @@
       "P": 5,
       "C": 27,
       "F": 3,
-      "g": 40
+      "g": 40,
+      "fiber": 4,
+      "Na": 0
     },
     "cor": {
       "name": "dry Cream of Rice",
@@ -160,7 +190,9 @@
       "P": 3,
       "C": 35,
       "F": 0,
-      "g": 44
+      "g": 44,
+      "fiber": 0.3,
+      "Na": 2
     },
     "ricecake": {
       "name": "plain rice cake",
@@ -170,7 +202,9 @@
       "P": 0.5,
       "C": 7,
       "F": 0,
-      "g": 9
+      "g": 9,
+      "fiber": 0.4,
+      "Na": 10
     },
     "pretzel": {
       "name": "pretzels",
@@ -180,7 +214,9 @@
       "P": 3,
       "C": 23,
       "F": 1,
-      "g": 28
+      "g": 28,
+      "fiber": 1,
+      "Na": 350
     },
     "applesauce": {
       "name": "applesauce pouch",
@@ -190,7 +226,9 @@
       "P": 0,
       "C": 20,
       "F": 0,
-      "g": 90
+      "g": 90,
+      "fiber": 1.1,
+      "Na": 2
     },
     "gyog": {
       "name": "nonfat Greek yogurt",
@@ -200,7 +238,9 @@
       "P": 23,
       "C": 8,
       "F": 0,
-      "g": 227
+      "g": 227,
+      "fiber": 0,
+      "Na": 80
     },
     "cottage": {
       "name": "lowfat cottage cheese",
@@ -210,7 +250,9 @@
       "P": 14,
       "C": 5,
       "F": 2,
-      "g": 113
+      "g": 113,
+      "fiber": 0,
+      "Na": 350
     },
     "pb": {
       "name": "peanut butter",
@@ -220,7 +262,9 @@
       "P": 4,
       "C": 3,
       "F": 8,
-      "g": 16
+      "g": 16,
+      "fiber": 1,
+      "Na": 70
     },
     "chicken": {
       "name": "cooked chicken breast",
@@ -230,7 +274,9 @@
       "P": 35,
       "C": 0,
       "F": 4,
-      "g": 113
+      "g": 113,
+      "fiber": 0,
+      "Na": 85
     },
     "beef": {
       "name": "raw 93/7 ground beef",
@@ -240,7 +286,9 @@
       "P": 23,
       "C": 0,
       "F": 8,
-      "g": 113
+      "g": 113,
+      "fiber": 0,
+      "Na": 75
     },
     "fish": {
       "name": "cooked white fish (cod/tilapia)",
@@ -250,7 +298,9 @@
       "P": 26,
       "C": 0,
       "F": 2,
-      "g": 113
+      "g": 113,
+      "fiber": 0,
+      "Na": 90
     },
     "salmon": {
       "name": "cooked salmon",
@@ -260,7 +310,9 @@
       "P": 24,
       "C": 0,
       "F": 11,
-      "g": 113
+      "g": 113,
+      "fiber": 0,
+      "Na": 70
     },
     "tuna": {
       "name": "tuna pouch",
@@ -270,7 +322,9 @@
       "P": 16,
       "C": 0,
       "F": 1,
-      "g": 74
+      "g": 74,
+      "fiber": 0,
+      "Na": 220
     },
     "turkey": {
       "name": "deli turkey",
@@ -280,7 +334,9 @@
       "P": 10,
       "C": 1,
       "F": 1,
-      "g": 57
+      "g": 57,
+      "fiber": 0,
+      "Na": 500
     },
     "potato": {
       "name": "medium peeled potato",
@@ -290,7 +346,9 @@
       "P": 4,
       "C": 37,
       "F": 0,
-      "g": 170
+      "g": 170,
+      "fiber": 2.5,
+      "Na": 8
     },
     "pasta": {
       "name": "cooked pasta",
@@ -300,7 +358,9 @@
       "P": 8,
       "C": 43,
       "F": 1,
-      "g": 140
+      "g": 140,
+      "fiber": 2.5,
+      "Na": 1
     },
     "marinara": {
       "name": "marinara",
@@ -310,7 +370,9 @@
       "P": 2,
       "C": 10,
       "F": 2,
-      "g": 125
+      "g": 125,
+      "fiber": 2.5,
+      "Na": 450
     },
     "broccoli": {
       "name": "broccoli",
@@ -320,7 +382,9 @@
       "P": 3,
       "C": 6,
       "F": 0,
-      "g": 91
+      "g": 91,
+      "fiber": 2.4,
+      "Na": 30
     },
     "gbeans": {
       "name": "green beans",
@@ -330,7 +394,9 @@
       "P": 2,
       "C": 7,
       "F": 0,
-      "g": 125
+      "g": 125,
+      "fiber": 3.4,
+      "Na": 6
     },
     "oil": {
       "name": "olive oil",
@@ -340,7 +406,9 @@
       "P": 0,
       "C": 0,
       "F": 5,
-      "g": 4.5
+      "g": 4.5,
+      "fiber": 0,
+      "Na": 0
     },
     "sport": {
       "name": "sports drink",
@@ -351,7 +419,9 @@
       "C": 21,
       "F": 0,
       "g": 355,
-      "liquid": true
+      "liquid": true,
+      "fiber": 0,
+      "Na": 160
     }
   },
   "options": {

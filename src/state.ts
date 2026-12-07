@@ -3,7 +3,7 @@ import { useEffect, useReducer } from 'react';
 import { load, save, clear } from './lib/storage';
 import { prefSignature } from './lib/prefs';
 import { addDays, isoDate, withDefaults } from './lib/profile';
-import type { AiOption, PantryItem, Profile } from './types';
+import type { AiOption, Label, PantryItem, Profile } from './types';
 import { isCategory, mergeItems } from './lib/pantry';
 
 export interface DayState {
@@ -67,6 +67,7 @@ export type Action =
   | { type: 'flex'; week: string; day: string }
   | { type: 'pantryAdd'; items: PantryItem[] }
   | { type: 'pantryRemove'; id: string }
+  | { type: 'pantryLabel'; id: string; serving: string; label: Label | null }
   | { type: 'pantryClear' }
   | { type: 'resetDay'; day: string }
   | { type: 'theme'; theme: Theme }
@@ -137,6 +138,11 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'pantryAdd': return withPantry(s, mergeItems(s.pantry, a.items));
     case 'pantryRemove': return withPantry(s, s.pantry.filter(x => x.id !== a.id));
     case 'pantryClear': return withPantry(s, []);
+    case 'pantryLabel': return { ...s, pantry: s.pantry.map(x => {
+      if (x.id !== a.id) return x;
+      const { label: _l, serving: _s, ...rest } = x;
+      return { ...rest, ...(a.serving ? { serving: a.serving } : {}), ...(a.label ? { label: a.label } : {}) };
+    }) };
     case 'theme': return { ...s, theme: a.theme };
     case 'season': {
       const season = { ...s.season };

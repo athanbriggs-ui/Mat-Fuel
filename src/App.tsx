@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { plan } from './data/plan';
+import { plan as basePlan } from './data/plan';
 import { FOOTER, OPTIONS_SHOWN } from './config';
-import { carbTiming, dayTarget, dayTotals, hasPhases, phaseTargets } from './lib/calc';
+import { carbTiming, dayExtras, dayTarget, dayTotals, hasPhases, phaseTargets } from './lib/calc';
 import { computeTargets } from './lib/profile';
 import { reference, scaleDay } from './lib/scale';
 import { recycleLibrary, resolve, shownKeys } from './lib/options';
@@ -26,11 +26,11 @@ import { CoachView } from './components/Coach';
 import { forgetLog } from './lib/share';
 import { useShareSync } from './lib/useShare';
 import { PantryView } from './components/Pantry';
-import { fromPantry, pantryUse } from './lib/pantry';
+import { brandFoods, fromPantry, pantryUse } from './lib/pantry';
 import type { Prefs } from './lib/prefs';
 
-const REF = reference(plan);
-const MATCH = plan.days.find(d => d.id === 'match');
+const REF = reference(basePlan);
+const MATCH = basePlan.days.find(d => d.id === 'match');
 
 /** Today's date (yyyy-mm-dd), kept current if the app stays open past midnight. */
 function useToday() {
@@ -65,6 +65,9 @@ export default function App() {
 
 function Planner({ s, profile, dispatch }: { s: AppState; profile: Profile; dispatch: (a: Action) => void }) {
   const [view, setView] = useState<'plan' | 'profile' | 'pantry'>('plan');
+  // the plan with the wrestler's own brands: pantry items with label numbers replace the built-in food numbers
+  const brands = useMemo(() => brandFoods(basePlan, s.pantry), [s.pantry]);
+  const plan = brands.plan;
   const [anyFood, setAnyFood] = useState<Set<string>>(() => new Set());   // date:meal shown with any foods despite "pantry only"
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [msgs, setMsgs] = useState<Record<string, string>>({});
@@ -109,10 +112,12 @@ function Planner({ s, profile, dispatch }: { s: AppState; profile: Profile; disp
     return keys.map(k => resolve(k, slot, plan, pool)).filter(o => o !== null).map(tagPantry);
   });
   const picked: Record<string, Macros3 | undefined> = {};
-  slots.forEach(slot => { const k = ds.sel[slot.id]; const o = k ? resolve(k, slot, plan, pool) : null; if (o) picked[slot.id] = o.macros; });
+  const pickedShown: Record<string, ShownOption | undefined> = {};
+  slots.forEach(slot => { const k = ds.sel[slot.id]; const o = k ? resolve(k, slot, plan, pool) : null; if (o) { picked[slot.id] = o.macros; pickedShown[slot.id] = o; } });
 
   const target = dayTarget(slots);
   const totals = dayTotals(slots, picked);
+  const extras = dayExtras(slots, pickedShown);
   const phased = hasPhases(day);
   const timing = phased ? carbTiming(slots, picked) : null;
   const phase = phaseTargets(slots);
@@ -207,6 +212,7 @@ function Planner({ s, profile, dispatch }: { s: AppState; profile: Profile; disp
           onBack={() => setView('plan')}
           onAdd={items => dispatch({ type: 'pantryAdd', items })}
           onRemove={id => dispatch({ type: 'pantryRemove', id })}
+          used={brands.used} onLabel={(id, serving, label) => { dispatch({ type: 'pantryLabel', id, serving, label }); say(label ? 'Label saved. Meals with this food use it now.' : 'Label removed.'); }}
           onClear={() => dispatch({ type: 'pantryClear' })}
           onOnly={only => { setAnyFood(new Set()); dispatch({ type: 'profile', profile: { ...profile, pantry: { only } } }); }} />
         {toast && <div className="toast" role="status">{toast}</div>}
@@ -276,7 +282,7 @@ function Planner({ s, profile, dispatch }: { s: AppState; profile: Profile; disp
             }} />
         )}
 
-        <TotalsCard totals={totals} target={target} timing={timing} phase={phase} bigCut={targets.bigCut}
+        <TotalsCard totals={totals} target={target} timing={timing} phase={phase} bigCut={targets.bigCut} extras={extras} lowFiber={['t3', 't2', 't1', 'dual', 'match'].includes(day.id)}
           onReset={() => dispatch({ type: 'resetDay', day: date })} />
 
         <section className="sec" aria-label="Meals">

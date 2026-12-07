@@ -1,5 +1,6 @@
 // Counts a typed meal ("2 eggs", "1 cup rice", "½ banana") against the built-in food list, with no AI.
 import type { FoodId, Plan } from '../types';
+import { itemsDetail, itemsExtras } from './calc';
 
 /** Words people write → library food. The longest match in a line wins. */
 const ALIASES: [string, FoodId][] = ([
@@ -78,8 +79,10 @@ export const mealLines = (text: string) =>
 export function countMeal(text: string, foods: Plan['foods']) {
   const parsed = mealLines(text).map(l => parseLine(l, foods));
   let P = 0, C = 0, F = 0, g = 0;
-  for (const p of parsed) if (p.food && p.q) { const f = foods[p.food]; P += f.P * p.q; C += f.C * p.q; F += f.F * p.q; g += f.g * p.q; }
+  const counted: [string, number][] = [];
+  for (const p of parsed) if (p.food && p.q) { const f = foods[p.food]; P += f.P * p.q; C += f.C * p.q; F += f.F * p.q; g += f.g * p.q; counted.push([p.food, p.q]); }
   const unknown = parsed.filter(p => !p.food).map(p => p.line);
-  // the weight only when every line was counted
-  return { P, C, F, lines: parsed.map(p => p.line), unknown, ...(unknown.length ? {} : { grams: Math.round(g) }) };
+  // weight, fiber and sodium only when every line was counted
+  return { P, C, F, lines: parsed.map(p => p.line), unknown,
+    ...(unknown.length ? {} : { grams: Math.round(g), ...itemsExtras(counted, foods), detail: itemsDetail(counted, foods).map((d, i) => ({ ...d, line: parsed.filter(p => p.food && p.q)[i].line })) }) };
 }

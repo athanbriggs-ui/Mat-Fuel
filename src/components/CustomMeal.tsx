@@ -25,7 +25,9 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
   const [P, setP] = useState(''); const [C, setC] = useState(''); const [F, setF] = useState('');
   const [msg, setMsg] = useState<{ kind: 'good' | 'warn' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [grams, setGrams] = useState<number | undefined>();   // total weight, when the count knows it
+  const [extra, setExtra] = useState<Pick<AiOption, 'grams' | 'fiber' | 'Na' | 'detail'>>({});   // weight, fiber, sodium, when the count knows them
+  const keep = (x: Pick<AiOption, 'grams' | 'fiber' | 'Na' | 'detail'>) => setExtra({
+    ...(x.grams ? { grams: x.grams } : {}), ...(x.fiber != null ? { fiber: x.fiber } : {}), ...(x.Na != null ? { Na: x.Na } : {}), ...(x.detail ? { detail: x.detail } : {}) });
   const [delArmed, setDelArmed] = useState(false);
 
   // Opens as a modal. No close on cleanup: that would fire onClose; removing the element ends the modal anyway.
@@ -40,7 +42,7 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
   const countLocal = () => {
     const c = countMeal(text, foods);
     if (!c.lines.length) { setMsg({ kind: 'err', text: 'Type what’s in the meal first, one food per line.' }); return; }
-    fill(c); setLines(c.lines); setGrams(c.grams);
+    fill(c); setLines(c.lines); keep(c);
     setMsg(c.unknown.length
       ? { kind: 'warn', text: `Counted ${c.lines.length - c.unknown.length} of ${c.lines.length}. Not on the food list: ${c.unknown.join(', ')}. Add those to the numbers below (the label on the package helps).` }
       : { kind: 'good', text: 'Counted from the food list.' });
@@ -50,7 +52,7 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
     setBusy(true); setMsg(null);
     try {
       const e = await estimateMeal(profile, text, name);
-      fill(e); setLines(e.lines); setGrams(e.grams);
+      fill(e); setLines(e.lines); keep(e);
       if (!name.trim()) setName(e.name);
       setMsg({ kind: 'good', text: 'Counted by Gemini. Check the amounts look right.' });
     } catch (err) {
@@ -59,12 +61,12 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
   };
   const edit = (k: string) => {
     const s = saved.find(x => x.key === k); if (!s) return;
-    setEditKey(k); setName(s.name); setText(s.lines.join('\n')); setLines(s.lines); setGrams(s.grams); fill(s); setMsg(null);
+    setEditKey(k); setName(s.name); setText(s.lines.join('\n')); setLines(s.lines); keep(s); fill(s); setMsg(null);
   };
   const save = () => {
     if (!m || !canSave) return;
     const ls = lines && lines.length ? lines : mealLines(text);
-    onSave({ key: editKey ?? newKey(), name: name.trim() || ls[0] || 'My meal', lines: ls.length ? ls : [name.trim()], ...m, ...(grams ? { grams } : {}), why: 'Your own meal.' });
+    onSave({ key: editKey ?? newKey(), name: name.trim() || ls[0] || 'My meal', lines: ls.length ? ls : [name.trim()], ...m, ...extra, why: 'Your own meal.' });
   };
 
   return (
@@ -106,7 +108,7 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
         <div className="field">
           <label htmlFor="cm-text">What’s in it?</label>
           <textarea id="cm-text" rows={4} maxLength={600} value={text} placeholder={'One food per line, with amounts:\n6 oz chicken\n1 cup rice\n½ cup black beans'}
-            onChange={e => { setText(e.target.value); setLines(null); setGrams(undefined); }} />
+            onChange={e => { setText(e.target.value); setLines(null); setExtra({}); }} />
         </div>
         {canAi ? (
           <>
