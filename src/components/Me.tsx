@@ -1,4 +1,5 @@
 // Me: your numbers, your weight (its own page), every setting, and the coach portal (it shows nothing without the coach code).
+import type { ReactNode } from 'react';
 import type { Profile } from '../types';
 import type { Theme } from '../state';
 import type { Targets } from '../lib/profile';
@@ -24,8 +25,9 @@ function Row({ href, title, sub, extra }: { href: string; title: string; sub: st
   );
 }
 
-export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWeight }: {
+export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWeight, munch }: {
   profile: Profile; t: Targets; theme: Theme; onTheme: (t: Theme) => void; streakOn: boolean; onStreak: (on: boolean) => void; lastWeight?: string;
+  munch?: ReactNode;   // the Munchmark link section, when the team server is set up
 }) {
   return (
     <main className="app tabbed">
@@ -57,6 +59,8 @@ export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWei
         {aiAvailable() && <Row href="#me/plan/ps-ai" title="AI meal ideas" sub="Gemini builds meals around your favorites" extra={profile.ai.on ? 'On' : 'Off'} />}
         {shareAvailable() && <Row href="#me/plan/ps-share" title="Share with my coach" sub="Send your log to your coach" extra={profile.share.on ? 'On' : 'Off'} />}
       </ul>
+
+      {munch}
 
       <section className="psec" aria-labelledby="me-streak">
         <h2 className="h" id="me-streak">Streak</h2>

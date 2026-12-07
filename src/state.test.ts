@@ -4,7 +4,7 @@ import { prune, readDay, reducer, type AppState } from './state';
 import { emptyProfile } from './lib/profile';
 import type { AiOption } from './types';
 
-const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true });
+const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true, munch: null });
 const meal: AiOption = { key: 'my:a1', name: 'Burrito bowl', lines: ['6 oz chicken', '1 cup rice'], P: 56, C: 45, F: 6, why: 'Your own meal.' };
 
 describe('own meals', () => {
@@ -114,5 +114,29 @@ describe('planned and eaten', () => {
     expect(s.done).toEqual([d]);
     s = reducer(s, { type: 'done', day: d, on: false });
     expect(s.done).toEqual([]);
+  });
+});
+
+describe('Munchmark link', () => {
+  const d = '2026-12-07';
+  const food = (id: string, kcal = 100) => ({ id, name: id, amount: '', src: 'munchmark' as const, P: 1, C: 1, F: 1, kcal });
+  it('replaces what came from Munchmark, keeps what was logged here, and swaps its water', () => {
+    let s = reducer(base(), { type: 'munchLink', code: 'ABCDEFGHJKMNPQRSTUVW' });
+    s = reducer(s, { type: 'water', day: d, delta: 16 });
+    s = reducer(s, { type: 'logFood', day: d, slot: 'brk', food: { id: 'f1', name: 'Toast', amount: '', src: 'quick', P: 1, C: 1, F: 1, kcal: 80 } });
+    s = reducer(s, { type: 'munchSync', at: 't1', days: { [d]: { foods: { brk: [food('mm:a')], din: [food('mm:b')] }, water: 20 } } });
+    expect(s.days[d].foods.brk.map(f => f.id)).toEqual(['f1', 'mm:a']);
+    expect(s.days[d].water).toBe(36);
+    s = reducer(s, { type: 'munchSync', at: 't2', days: { [d]: { foods: { din: [food('mm:b', 200)] }, water: 30 } } });
+    expect(s.days[d].foods.brk.map(f => f.id)).toEqual(['f1']);
+    expect(s.days[d].foods.din[0].kcal).toBe(200);
+    expect(s.days[d].water).toBe(46);
+    expect(s.munch?.at).toBe('t2');
+    s = reducer(s, { type: 'unlogFood', day: d, slot: 'din', id: 'mm:b' });
+    expect(s.munch?.skip).toEqual(['mm:b']);
+  });
+  it('does nothing when the link is off', () => {
+    const s = base();
+    expect(reducer(s, { type: 'munchSync', at: 't', days: { [d]: { foods: { brk: [food('mm:a')] }, water: 0 } } })).toBe(s);
   });
 });

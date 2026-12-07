@@ -31,6 +31,15 @@ A tab bar at the bottom, with a **+** button in the middle that logs food from a
 
 **Safety rules built in:** no dehydration, saunas, sweat suits, laxatives, diuretics, fasting or eating under the plan. A goal faster than 1.5% of body weight per week is flagged, and the plan stretches it to a safe date and tells the wrestler to talk to the coach. The Gemini server refuses answers that mention any of those things.
 
+## Munchmark link (log once)
+
+Teammates who track food in [Munchmark](https://munchmarkai.app) can connect it so they don't log twice: Me → **Munchmark** → **Connect Munchmark**. That makes a random link code and opens Munchmark, which asks before connecting (or copy the code and paste it in Munchmark → Body → Settings → MatFuel, e.g. on an iPhone home-screen app).
+
+- After that, Munchmark sends the last 7 days of foods (name, calories, protein, carbs, fat, fiber, sodium), water and the morning weigh-in to the team server a few seconds after each change. MatFuel picks them up when it opens, when it comes back to the front, and every 3 minutes.
+- Each food goes to the meal it fits: breakfast, lunch and dinner to those meals; a snack by the time it was logged (before practice, after practice, evening). Match days use the match-day meals. They're marked “from Munchmark” and count like any logged food (totals, streak, the coach's view). Edit them in Munchmark; one removed in MatFuel stays removed.
+- Water from Munchmark replaces what Munchmark sent before (taps in MatFuel add on top). A morning weigh-in becomes that day's weight, and the newest one becomes “weight now”.
+- Needs the team server with its D1 database (the same one as the coach view). The server only keeps a hash of the code, deletes a mailbox 30 days after its last update, and munchmarkai.app may use the `/link` routes even if `ALLOWED_ORIGINS` lists only MatFuel's site. **Disconnect** (in either app) deletes it.
+
 ## The team schedule decides each day
 
 Nobody picks a day type. The app opens on today and works out the plan from the team's 2026–27 schedule in `src/data/schedule.ts`:

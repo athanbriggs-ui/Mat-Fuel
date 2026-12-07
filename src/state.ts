@@ -16,7 +16,10 @@ export interface DayState {
   shown: Record<string, string[]>;  // slot → option keys on screen
   off: Record<string, number>;      // slot → where built-in recycling is in the list
   aiSeeded?: boolean;               // Gemini has built this day's first options
+  mmWater?: number;                 // oz of `water` that came from Munchmark (replaced on each pick-up)
 }
+/** The Munchmark link: the code both apps share, when Munchmark last sent something, and its foods removed here. */
+export interface MunchLink { code: string; at?: string; skip: string[] }
 export type Theme = 'auto' | 'light' | 'dark';
 export interface AppState {
   v: 1;
@@ -36,12 +39,13 @@ export interface AppState {
   seen: Record<string, boolean>;    // one-time tips already shown
   done: string[];                   // dates that counted toward the streak
   streakOn: boolean;
+  munch: MunchLink | null;
 }
 
 const emptyDay = (): DayState => ({ sel: {}, ate: {}, foods: {}, water: 0, shown: {}, off: {} });
 const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], season: {}, theme: 'auto', prefSig: '',
-  sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true });
+  sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true, munch: null });
 const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
   && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,6 +78,9 @@ function restore(): AppState {
     seen: s.seen && typeof s.seen === 'object' ? s.seen : {},
     done: Array.isArray(s.done) ? s.done.filter(d => typeof d === 'string' && ISO.test(d)) : [],
     streakOn: s.streakOn !== false,
+    munch: s.munch && typeof s.munch === 'object' && typeof s.munch.code === 'string'
+      ? { code: s.munch.code, ...(typeof s.munch.at === 'string' ? { at: s.munch.at } : {}), skip: Array.isArray(s.munch.skip) ? s.munch.skip.filter(x => typeof x === 'string').slice(-200) : [] }
+      : null,
     ai: s.ai && typeof s.ai === 'object' ? s.ai : {},
     mine: s.mine && typeof s.mine === 'object' ? s.mine : {},
     weights: s.weights && typeof s.weights === 'object' ? s.weights : {},
@@ -91,6 +98,8 @@ export type Action =
   | { type: 'ate'; day: string; slot: string; key?: string; on?: boolean }   // mark the meal eaten (with this option)
   | { type: 'logFood'; day: string; slot: string; food: LoggedFood }
   | { type: 'unlogFood'; day: string; slot: string; id: string }
+  | { type: 'munchLink'; code: string | null }
+  | { type: 'munchSync'; at: string; days: Record<string, { foods: Record<string, LoggedFood[]>; water: number }> }
   | { type: 'sched'; sched: UserSched }
   | { type: 'seen'; key: string }
   | { type: 'done'; day: string; on: boolean }
@@ -152,7 +161,25 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'unlogFood': {
       const d = day(s, a.day);
       const foods = { ...d.foods, [a.slot]: (d.foods[a.slot] ?? []).filter(f => f.id !== a.id) };
-      return withDay(s, a.day, { ...d, foods });
+      // a food from Munchmark removed here stays removed, even when Munchmark sends the day again
+      const munch = s.munch && a.id.startsWith('mm:') ? { ...s.munch, skip: [...s.munch.skip.filter(x => x !== a.id), a.id].slice(-200) } : s.munch;
+      return withDay({ ...s, munch }, a.day, { ...d, foods });
+    }
+    case 'munchLink': return { ...s, munch: a.code ? { code: a.code, skip: [] } : null };
+    case 'munchSync': {
+      if (!s.munch) return s;
+      const days = { ...s.days };
+      for (const [date, m] of Object.entries(a.days)) {
+        const has = Object.values(m.foods).some(f => f.length) || m.water > 0;
+        if (!days[date] && !has) continue;
+        const d = days[date] ?? emptyDay();
+        const foods: Record<string, LoggedFood[]> = {};
+        for (const [slot, list] of Object.entries(d.foods)) foods[slot] = list.filter(f => f.src !== 'munchmark');
+        for (const [slot, list] of Object.entries(m.foods)) foods[slot] = [...(foods[slot] ?? []), ...list];
+        const water = Math.max(0, Math.min(400, d.water - (d.mmWater ?? 0) + m.water));
+        days[date] = { ...d, foods, water, mmWater: m.water };
+      }
+      return { ...s, days, munch: { ...s.munch, at: a.at } };
     }
     case 'sched': return { ...s, sched: a.sched };
     case 'seen': return s.seen[a.key] ? s : { ...s, seen: { ...s.seen, [a.key]: true } };
@@ -175,7 +202,7 @@ export function reducer(s: AppState, a: Action): AppState {
     }
     case 'resetDay': {
       const d = day(s, a.day);
-      return withDay(s, a.day, { ...d, sel: {}, ate: {}, foods: {}, water: 0 });
+      return withDay(s, a.day, { ...d, sel: {}, ate: {}, foods: {}, water: 0, mmWater: 0 });
     }
     case 'mine': {
       const next = { ...s, mine: { ...s.mine, [a.meal.key]: a.meal } };

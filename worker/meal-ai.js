@@ -6,6 +6,9 @@
 //    photos of shelves into pantry items (/pantry). Meal ideas can be limited to what's in the pantry.
 // 3. The coach's view. Wrestlers who turn on "Share with my coach" send their log (/sync) or take it back (/forget);
 //    the coach reads everyone's with a separate coach code (/coach). Nothing is shared unless a wrestler turns it on.
+// 4. The Munchmark link. A wrestler who also uses Munchmark connects it in MatFuel (Me → Munchmark); Munchmark then
+//    drops what they log (foods, water, morning weigh-ins) in a mailbox here (/link/put) and MatFuel picks it up
+//    (/link/get), so nothing is logged twice. /link/forget empties it. Uses the same D1 database as the coach view.
 //
 // In Cloudflare: Workers & Pages → your worker → Settings → Variables and Secrets:
 //   GEMINI_KEY       Secret  Gemini key from aistudio.google.com/apikey                     (for AI meal ideas)
@@ -16,13 +19,14 @@
 //                            (leave unset while testing to allow any site)
 //   GEMINI_MODEL     Text    optional, default gemini-flash-latest
 //   HOURLY_LIMIT     Text    optional, AI requests per hour from one connection, default 60
+//   LINK_ORIGINS     Text    optional, more sites allowed to use the Munchmark link (munchmarkai.app always is)
 //   FDC_KEY          Secret  free USDA FoodData Central key from api.data.gov, for barcode lookups and food search
 //                            (without it the shared DEMO_KEY is used, which runs out fast)
-// And under Settings → Bindings: a D1 database bound as DB (for the coach view; see README).
+// And under Settings → Bindings: a D1 database bound as DB (for the coach view and the Munchmark link; see README).
 //
 // The same file runs the local dev server (`npm run dev` with GEMINI_API_KEY in .env.local).
 
-const VERSION = 'v1.2';
+const VERSION = 'v1.3';
 const DEFAULT_MODEL = 'gemini-flash-latest';
 const MODELS = new Set(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite',
   'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']);
@@ -31,6 +35,9 @@ const MAX_PHOTOS = 4 * 1024 * 1024;   // /pantry with up to 4 downsized photos
 const MAX_SYNC = 60 * 1024;           // one wrestler's shared log
 const MAX_WRESTLERS = 150;
 const KEEP_DAYS = 180;                // a log nobody has updated in this long is deleted
+const MAX_LINK = 48 * 1024;           // one Munchmark mailbox: a week of foods, water and weigh-ins
+const MAX_LINKS = 2000;               // Munchmark mailboxes on the server
+const LINK_KEEP_DAYS = 30;            // a mailbox Munchmark hasn't written to in this long is deleted
 const hits = new Map();   // per-connection counts, best effort
 
 // Food values the built-in plan uses, so Gemini's numbers match the rest of the app.
@@ -93,12 +100,15 @@ function same(a, b){   // compare without leaking how much matched
   return d === 0;
 }
 
-function cors(req, env){
+// Munchmark's site may use the /link routes even when ALLOWED_ORIGINS lists only MatFuel's site.
+const MUNCHMARK_ORIGINS = ['https://munchmarkai.app', 'https://www.munchmarkai.app'];
+
+function cors(req, env, extra = []){
   const origin = req.headers.get('Origin');
   // forgiving: "https://you.github.io/Repo/" counts as the site "https://you.github.io"
   const allowed = list(env.ALLOWED_ORIGINS).map(o => { try { return o === '*' ? o : new URL(o).origin; } catch { return o; } });
   if (!origin) return {ok: true, headers: {}};
-  const ok = !allowed.length || allowed.includes('*') || allowed.includes(origin);
+  const ok = !allowed.length || allowed.includes('*') || allowed.includes(origin) || extra.includes(origin);
   return {ok, headers: ok ? {'Access-Control-Allow-Origin': origin, 'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400'} : {}};
 }
@@ -572,6 +582,7 @@ function logStore(env){
   const ready = async () => {
     if (tableReady) return;
     await db.prepare('CREATE TABLE IF NOT EXISTS logs (id TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT NOT NULL, data TEXT NOT NULL)').run();
+    await db.prepare('CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)').run();
     tableReady = true;
   };
   return {
@@ -584,6 +595,19 @@ function logStore(env){
       return true;
     },
     async remove(id){ await ready(); await db.prepare('DELETE FROM logs WHERE id = ?1').bind(id).run(); },
+    // Munchmark mailboxes: what the wrestler logged in Munchmark, waiting for MatFuel to pick it up
+    async linkPut(id, data){
+      await ready();
+      const now = new Date().toISOString();
+      if (Math.random() < 0.05) await db.prepare('DELETE FROM links WHERE updated < ?1').bind(new Date(Date.now() - LINK_KEEP_DAYS * 864e5).toISOString()).run();
+      const have = await db.prepare('SELECT COUNT(*) AS n, SUM(id = ?1) AS me FROM links').bind(id).first();
+      if (!(have && have.me) && have && have.n >= MAX_LINKS) return null;
+      await db.prepare('INSERT INTO links (id, updated, data) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET updated = excluded.updated, data = excluded.data')
+        .bind(id, now, data).run();
+      return now;
+    },
+    async linkGet(id){ await ready(); return (await db.prepare('SELECT updated, data FROM links WHERE id = ?1').bind(id).first()) || null; },
+    async linkRemove(id){ await ready(); await db.prepare('DELETE FROM links WHERE id = ?1').bind(id).run(); },
     async all(){
       await ready();
       await db.prepare('DELETE FROM logs WHERE updated < ?1').bind(new Date(Date.now() - KEEP_DAYS * 864e5).toISOString()).run();
@@ -595,10 +619,13 @@ function logStore(env){
 
 /** The same store kept in memory: for `npm run dev` and the tests. Gone when the server stops. */
 export function memoryStore(){
-  const rows = new Map();
+  const rows = new Map(), links = new Map();
   return {
     async put(row){ if (!rows.has(row.id) && rows.size >= MAX_WRESTLERS) return false; rows.set(row.id, {...row}); return true; },
     async remove(id){ rows.delete(id); },
+    async linkPut(id, data){ if (!links.has(id) && links.size >= MAX_LINKS) return null; const updated = new Date().toISOString(); links.set(id, {updated, data}); return updated; },
+    async linkGet(id){ return links.get(id) || null; },
+    async linkRemove(id){ links.delete(id); },
     async all(){
       const cut = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString();
       for (const [id, r] of rows) if (r.updated < cut) rows.delete(id);
@@ -620,6 +647,71 @@ export function readSync(b, raw){
   const data = JSON.stringify(d);
   if (data.length > MAX_SYNC - 2048 || raw.length > MAX_SYNC) return {error: 'Log too big.'};
   return {id, name, updated: new Date().toISOString(), data};
+}
+
+// ---------- Munchmark link ----------
+// Munchmark (the calorie tracker) sends what the wrestler logs there to a mailbox here, and MatFuel picks it up,
+// so food, water and weigh-ins are only logged once. The mailbox is named by a random link code MatFuel makes;
+// the server only keeps a hash of it, so only the two apps holding the code can write or read it.
+
+const LINK = /^[A-HJKMNP-Z2-9]{20}$/;   // 20 letters and digits without look-alikes (~99 bits)
+export const linkCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function linkId(code){
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`matfuel-link:${code}`));
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+}
+const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Checks what Munchmark sent: up to 14 days, each with its foods (numbers for the amount eaten), water and morning weight. */
+export function readLink(b){
+  const code = linkCode(b && b.link);
+  if (!LINK.test(code)) return {error: 'That link code doesn’t look right.'};
+  const src = b.days;
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return {error: 'Bad request.'};
+  const days = {};
+  for (const [date, d] of Object.entries(src).filter(([k]) => ISO_DAY.test(k)).sort(([a], [b2]) => b2.localeCompare(a)).slice(0, 14)){
+    if (!d || typeof d !== 'object') continue;
+    const foods = (Array.isArray(d.foods) ? d.foods : []).slice(0, 80).map(f => {
+      if (!f || typeof f !== 'object') return null;
+      const id = str(f.id, 40).replace(/[^\w-]/g, ''), name = str(f.name, 60);
+      if (!id || !name) return null;
+      const out = {id, name, meal: MEALS.includes(f.meal) ? f.meal : 'snack',
+        kcal: Math.round(num(f.kcal, 0, 10000) ?? 0), P: num(f.P, 0, 1000) ?? 0, C: num(f.C, 0, 1000) ?? 0, F: num(f.F, 0, 1000) ?? 0};
+      const min = num(f.min, 0, 1439); if (min != null) out.min = Math.round(min);
+      const fiber = num(f.fiber, 0, 300); if (fiber != null) out.fiber = fiber;
+      const Na = num(f.Na, 0, 50000); if (Na != null) out.Na = Math.round(Na);
+      const amount = str(f.amount, 40); if (amount) out.amount = amount;
+      return out;
+    }).filter(Boolean);
+    const day = {foods};
+    const water = num(d.water, 0, 400); if (water) day.water = Math.round(water * 10) / 10;
+    const lb = num(d.weight, 50, 600); if (lb != null && d.weight != null) day.weight = Math.round(lb * 10) / 10;
+    days[date] = day;
+  }
+  const data = JSON.stringify({v: 1, days});
+  if (data.length > MAX_LINK) return {error: 'Too much to send at once.'};
+  return {code, data};
+}
+
+async function link(path, b, raw, env, h){
+  const store = logStore(env);
+  if (!store || !store.linkPut) return json(503, {error: 'The team server has no database yet (bind a D1 database as DB).'}, h);
+  if (path === '/link/put'){
+    if (raw.length > MAX_LINK + 2048) return json(413, {error: 'Too much to send at once.'}, h);
+    const r = readLink(b);
+    if (r.error) return json(400, {error: r.error}, h);
+    const at = await store.linkPut(await linkId(r.code), r.data);
+    return at ? json(200, {ok: true, at}, h) : json(507, {error: 'The team server is full. Try again later.'}, h);
+  }
+  const code = linkCode(b && b.link);
+  if (!LINK.test(code)) return json(400, {error: 'That link code doesn’t look right.'}, h);
+  const id = await linkId(code);
+  if (path === '/link/forget'){ await store.linkRemove(id); return json(200, {ok: true}, h); }
+  const row = await store.linkGet(id);
+  if (!row) return json(200, {at: null, days: {}}, h);
+  let data = null; try { data = JSON.parse(row.data); } catch {}
+  return json(200, {at: row.updated, days: (data && data.days) || {}}, h);
 }
 
 function rateLimited(req, env, bucket, limit){
@@ -658,14 +750,14 @@ export default {
   async fetch(req, env, ctx, fetcher = fetch){
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '').replace(/^\/ai(?=\/|$)/, '') || '/';
-    const c = cors(req, env);
+    const c = cors(req, env, path.startsWith('/link/') ? [...MUNCHMARK_ORIGINS, ...list(env.LINK_ORIGINS)] : []);
     if (req.method === 'OPTIONS') return new Response(null, {status: c.ok ? 204 : 403, headers: c.headers});
     if (!c.ok) return json(403, {error: 'This site isn’t allowed to use the team server.'});
     const h = c.headers;
 
     if (req.method === 'GET' && path === '/') return json(200, {ok: true, app: 'matfuel-ai', version: VERSION, needsCode: !!env.TEAM_CODE,
-      ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE), coach: !!env.COACH_CODE}, h);
-    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/search', '/sync', '/forget', '/coach', '/coach/remove'];
+      ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE), coach: !!env.COACH_CODE, link: !!(env.DB || env.STORE)}, h);
+    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/search', '/sync', '/forget', '/coach', '/coach/remove', '/link/put', '/link/get', '/link/forget'];
     if (req.method !== 'POST' || !ROUTES.includes(path)) return json(404, {error: 'Not found.'}, h);
     const ai = path === '/options' || path === '/estimate' || path === '/pantry';
     if (ai && !env.GEMINI_KEY) return json(503, {error: 'The team server has no Gemini key yet.'}, h);
@@ -677,9 +769,11 @@ export default {
       return json(429, {error: 'Too many requests from this connection. Try again later.'}, h);
 
     const raw = await req.text();
-    if (raw.length > (path === '/sync' ? MAX_SYNC : path === '/pantry' ? MAX_PHOTOS : MAX_BODY)) return json(413, {error: path === '/pantry' ? 'Those photos are too big. Try fewer at a time.' : 'Request too big.'}, h);
+    if (raw.length > (path === '/sync' ? MAX_SYNC : path === '/link/put' ? MAX_LINK + 2048 : path === '/pantry' ? MAX_PHOTOS : MAX_BODY)) return json(413, {error: path === '/pantry' ? 'Those photos are too big. Try fewer at a time.' : 'Request too big.'}, h);
     let b = null; try { b = JSON.parse(raw); } catch {}
     if (path.startsWith('/coach')) return coach(path, b, env, h);
+    // the Munchmark link: the link code is the key (Munchmark doesn't know the team code)
+    if (path.startsWith('/link/')) return link(path, b, raw, env, h);
 
     // barcode lookups work for everyone (no team code, no age limit): public USDA and Open Food Facts lists
     if (path === '/food'){

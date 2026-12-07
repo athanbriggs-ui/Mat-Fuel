@@ -186,7 +186,7 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
                   <ul className="yd-foods">
                     {foods.map(f => (
                       <li key={f.id}>
-                        <span>{f.name}{f.amount ? <span className="sub"> · {f.amount}</span> : null}</span>
+                        <span>{f.name}{f.amount ? <span className="sub"> · {f.amount}</span> : null}{f.src === 'munchmark' ? <span className="sub"> · from Munchmark</span> : null}</span>
                         <span className="tnum">{fmt(f.kcal)}</span>
                         <button type="button" className="xbtn" aria-label={`Remove ${f.name}`} onClick={() => onUnlog(slot.id, f.id)}>×</button>
                       </li>

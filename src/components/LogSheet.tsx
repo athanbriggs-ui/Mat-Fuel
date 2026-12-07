@@ -243,7 +243,7 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
           <ul className="yd-foods">
             {here.map(f => (
               <li key={f.id}>
-                <span>{f.name}{f.amount ? <span className="sub"> · {f.amount}</span> : null}</span>
+                <span>{f.name}{f.amount ? <span className="sub"> · {f.amount}</span> : null}{f.src === 'munchmark' ? <span className="sub"> · from Munchmark</span> : null}</span>
                 <span className="tnum">{fmt(f.kcal)}</span>
                 <button type="button" className="xbtn" aria-label={`Remove ${f.name}`} onClick={() => cur && onUnlog(cur.id, f.id)}>×</button>
               </li>

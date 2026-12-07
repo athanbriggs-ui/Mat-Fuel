@@ -19,6 +19,9 @@ import { CustomMealSheet } from './components/CustomMeal';
 import { CoachView } from './components/Coach';
 import { forgetLog } from './lib/share';
 import { useShareSync } from './lib/useShare';
+import { useMunchSync } from './lib/useMunch';
+import { forgetBox, linkAvailable } from './lib/munchmark';
+import { MunchLinkBox } from './components/MunchLink';
 import { PantryView } from './components/Pantry';
 import { brandFoods, fromPantry, pantryUse } from './lib/pantry';
 import type { Prefs } from './lib/prefs';
@@ -95,6 +98,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   const targets = useMemo(() => computeTargets(profile), [profile]);   // the everyday targets
   const today = useToday();
   const share = useShareSync(s, today);
+  const munch = useMunchSync(s, dispatch, today);
   const [pickDate, setPickDate] = useState(today);
   const min = isoDate(addDays(parseDate(today)!, -BACK_DAYS));
   const date = pickDate < min ? today : pickDate;
@@ -301,6 +305,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
         onBack={() => (history.length > 1 ? history.back() : swap('#me'))}
         onStartOver={() => {
           if (profile.share.on) { share.reset(); void forgetLog(profile.share.code, s.device).catch(() => {}); }
+          if (s.munch) void forgetBox(s.munch.code).catch(() => {});
           dispatch({ type: 'resetAll' });
           swap('#today');
         }} />
@@ -309,7 +314,18 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
     const last = Object.keys(s.weights).sort().at(-1);
     screen = <MeMain profile={profile} t={targets} theme={s.theme} onTheme={theme => dispatch({ type: 'theme', theme })}
       streakOn={s.streakOn} onStreak={on => dispatch({ type: 'streakOn', on })}
-      lastWeight={last ? `${s.weights[last]} lb on ${last === today ? 'today' : niceDate(last)}` : undefined} />;
+      lastWeight={last ? `${s.weights[last]} lb on ${last === today ? 'today' : niceDate(last)}` : undefined}
+      munch={linkAvailable() ? (
+        <MunchLinkBox link={s.munch} err={munch.err} say={say}
+          onConnect={code => dispatch({ type: 'munchLink', code })}
+          onCheck={() => { void munch.pull(); say('Checking Munchmark…'); }}
+          onDisconnect={() => {
+            const old = s.munch?.code;
+            dispatch({ type: 'munchLink', code: null });
+            if (old) void forgetBox(old).catch(() => {});
+            say('Disconnected. Foods already brought over stay. Turn it off in Munchmark too.');
+          }} />
+      ) : undefined} />;
   } else {
     screen = (
       <Today v={v} streak={streak} weights={s.weights} seen={s.seen}
