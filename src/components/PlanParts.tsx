@@ -110,10 +110,11 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset }: {
   );
 }
 
-export function MealSection({ dayId, slot, options, selected, onPick, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood }: {
+export function MealSection({ dayId, slot, options, selected, onPick, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
   dayId: string; slot: ScaledSlot; options: ShownOption[]; selected?: string;
   onPick: (key: string) => void; onRecycle: () => void; onCustom: () => void; busy: boolean; msg?: string; canAi: boolean;
   pantryOnly?: boolean; onAnyFood?: () => void;
+  season?: Record<string, string>; onSeason?: (key: string, id: string) => void;
 }) {
   const t = slot.target, m = slot.mult;
   const headId = `meal-${dayId}-${slot.id}`;
@@ -136,7 +137,7 @@ export function MealSection({ dayId, slot, options, selected, onPick, onRecycle,
       </div>
       <p className="meal-why"><b>Why this meal:</b> {slot.why}</p>
       {options.length > 0
-        ? <Carousel options={options} selected={selected} onPick={onPick} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
+        ? <Carousel options={options} selected={selected} onPick={onPick} season={season} onSeason={onSeason} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
         : pantryOnly
           ? <p className="notice warn meal-msg">Nothing in your pantry makes this meal yet. {canAi ? 'Tap New options to ask Gemini for one from your pantry, add' : 'Add'} foods in Pantry, or{' '}
               <button type="button" className="linkbtn inline" onClick={onAnyFood}>show ideas with any foods</button>.</p>

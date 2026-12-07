@@ -8,7 +8,7 @@ A phone-first meal planner for the team. Each teammate answers four questions (f
 - **Weight log:** wrestlers log a weigh-in on any day; the newest one becomes "weight now" and the plan follows it. A small chart shows the last two weeks, and losing faster than 1.5% of body weight a week gets a talk-to-your-coach note.
 - **Leniency** (Profile, off by default): a few fewer calories on most days pay for one bigger flex day a week. See below.
 - **Three reminders each time the app opens:** the team's two (dehydration and performance; enjoy life outside wrestling) and the wrestler's own, which they write or pick from ideas, in the reminder box or in Profile.
-- **Pantry** (optional): list what's at home by scanning barcodes (looked up in USDA's food list), typing, or letting Gemini read a list or photos of the shelves, and choose **Only suggest meals I can make from my pantry**. Wrestlers who skip it just take the plan's ideas to whoever buys the groceries. See below.
+- **Pantry** (optional): list what's at home by scanning barcodes (looked up in USDA's food list, then Open Food Facts), typing, or letting Gemini read a list or photos of the shelves, and choose **Only suggest meals I can make from my pantry**. Wrestlers who skip it just take the plan's ideas to whoever buys the groceries. See below.
 - **Coach view** (optional): wrestlers who turn on **Share with my coach** send their log to the team server; the coach opens `…/#coach` with a separate coach code. See below.
 - No accounts, no analytics. Each phone keeps its own profile; nothing leaves it unless the wrestler turns on AI ideas or coach sharing, or scans a barcode.
 
@@ -49,7 +49,7 @@ The logic is in `src/lib/leniency.ts`.
 
 Optional, and off by default: the **Pantry** button at the top of the plan. Nobody has to use it.
 
-- **Scan a barcode:** the phone's camera reads the UPC/EAN code (or the wrestler types the numbers under it), and the team server looks it up in USDA's FoodData Central branded-foods list, with the label's calories, protein, carbs and fat. Foods USDA doesn't list can be added by name. Needs the team server (step 1), not Gemini, so it works for everyone; the camera needs the site on `https://` and camera permission.
+- **Scan a barcode:** the phone's camera reads the UPC/EAN code (or the wrestler types the numbers under it), and the team server looks it up in USDA's FoodData Central branded-foods list, and if USDA doesn't have it, in [Open Food Facts](https://world.openfoodfacts.org) (free and open, no key, good for store brands and foods from outside the US), with the label's calories, protein, carbs and fat. Foods neither lists can be added by name. Needs the team server (step 1), not Gemini, so it works for everyone; the camera needs the site on `https://` and camera permission.
 - **Type a list:** one per line or with commas. With AI ideas on, Gemini tidies it up and sorts it into shelves; without, it's added as typed.
 - **Snap your shelves:** up to 4 photos of the pantry, fridge or freezer; Gemini lists the foods it sees and the wrestler unchecks anything wrong before it's added. Gemini only, so 18+ and the team code.
 
@@ -59,7 +59,7 @@ Optional, and off by default: the **Pantry** button at the top of the plan. Nobo
 - Gemini ideas: the pantry list goes with the request and Gemini must build each meal from it (every ingredient is checked against the list); it uses the label numbers from scanned foods.
 - Off (with a pantry): meals from the pantry come first and get a **From your pantry** tag; everything else still shows.
 
-**Privacy.** The pantry stays on the phone. A scan sends only the barcode number to the team server (and on to USDA). With AI ideas on, food names, serving sizes and label numbers go to Gemini with each request; photos go to Gemini to be read and aren't saved. The pantry is never sent to the coach.
+**Privacy.** The pantry stays on the phone. A scan sends only the barcode number to the team server (and on to USDA and Open Food Facts). With AI ideas on, food names, serving sizes and label numbers go to Gemini with each request; photos go to Gemini to be read and aren't saved. The pantry is never sent to the coach.
 
 The matching of pantry names to the plan's foods is in `src/lib/pantry.ts`; the barcode reader in `src/lib/barcode.ts` (the phone's built-in reader where there is one, else ZXing, loaded only when the scanner opens).
 
@@ -156,4 +156,4 @@ Google's Gemini API terms require users to be 18 or older, so the app asks teamm
 - `src/data/schedule.ts`: the team schedule, weekly practice/lift pattern and days off.
 - `src/lib/`: `schedule` (which plan each date gets), `dayplan` (one date's targets and meals), `leniency` (flex day), `calc` (macros, totals, carb timing, ranges), `profile` (targets from the answers), `scale` (portion scaling), `prefs` (favorites, sweet/savory, foods to avoid), `options` (which cards show, recycling), `parse` (counting a typed meal offline), `ai` (talks to the worker), `weights` (weekly change), `share` + `useShare` (coach sharing), `coach` (the coach view's flags and CSV), `pantry` (pantry items → the plan's foods), `barcode` + `zxing` (reading barcodes), `photo` (shrinking photos for Gemini).
 - `src/components/`: onboarding, plan, carousel, profile, own-meal sheet, reminders, weight log, leniency, share box, coach view, pantry, barcode scanner.
-- `worker/meal-ai.js`: the team server: Gemini, USDA barcode lookups, and shared logs for the coach (also used by `npm run dev`).
+- `worker/meal-ai.js`: the team server: Gemini, USDA and Open Food Facts barcode lookups, and shared logs for the coach (also used by `npm run dev`).

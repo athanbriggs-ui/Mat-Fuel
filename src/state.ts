@@ -24,13 +24,14 @@ export interface AppState {
   flex: Record<string, string>;     // week's Sunday → the day the flex day was moved to
   device: string;                   // random id, only used to keep this phone's log apart on the coach's list
   pantry: PantryItem[];             // what's at home (optional)
+  season: Record<string, string>;   // meal option key → chosen seasoning id
   theme: Theme;
   prefSig: string;
 }
 
 const emptyDay = (): DayState => ({ sel: {}, water: 0, shown: {}, off: {} });
 const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], theme: 'auto', prefSig: '' });
+const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], season: {}, theme: 'auto', prefSig: '' });
 const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
   && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,6 +50,7 @@ function restore(): AppState {
     flex: s.flex && typeof s.flex === 'object' ? s.flex : {},
     device: typeof s.device === 'string' && /^[a-f0-9]{24}$/.test(s.device) ? s.device : newDevice(),
     pantry: Array.isArray(s.pantry) ? s.pantry.filter(okItem) : [],
+    season: s.season && typeof s.season === 'object' ? Object.fromEntries(Object.entries(s.season).filter(([, v]) => typeof v === 'string')) : {},
     profile: s.profile ? withDefaults(s.profile) : null,
   };
 }
@@ -68,6 +70,7 @@ export type Action =
   | { type: 'pantryClear' }
   | { type: 'resetDay'; day: string }
   | { type: 'theme'; theme: Theme }
+  | { type: 'season'; key: string; id: string }
   | { type: 'resetAll' };
 
 const day = (s: AppState, id: string) => s.days[id] ?? emptyDay();
@@ -135,6 +138,11 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'pantryRemove': return withPantry(s, s.pantry.filter(x => x.id !== a.id));
     case 'pantryClear': return withPantry(s, []);
     case 'theme': return { ...s, theme: a.theme };
+    case 'season': {
+      const season = { ...s.season };
+      if (a.id) season[a.key] = a.id; else delete season[a.key];
+      return { ...s, season };
+    }
     case 'resetAll': return { ...initial(), theme: s.theme };
   }
 }

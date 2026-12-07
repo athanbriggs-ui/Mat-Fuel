@@ -293,7 +293,8 @@ function Planner({ s, profile, dispatch }: { s: AppState; profile: Profile; disp
               pantryOnly={use.only && !anyFood.has(`${date}:${slot.id}`)}
               onAnyFood={() => { setAnyFood(a => new Set(a).add(`${date}:${slot.id}`)); dispatch({ type: 'shown', day: date, slots: { [slot.id]: { keys: [], off: 0 } } }); }}
               onPick={key => dispatch({ type: 'pick', day: date, slot: slot.id, key })}
-              onRecycle={() => recycle([slot.id])} onCustom={() => setCustom(slot.id)} />
+              onRecycle={() => recycle([slot.id])} onCustom={() => setCustom(slot.id)}
+              season={s.season} onSeason={(key, id) => dispatch({ type: 'season', key, id })} />
           ))}
         </section>
 

@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ShownOption } from '../types';
+import { weightText } from '../lib/calc';
+import { seasoningsFor } from '../lib/season';
 import { Check, Left, Right } from './Icons';
 
 const r0 = (n: number) => Math.round(n);
 
-function OptionCard({ o, on, onPick }: { o: ShownOption; on: boolean; onPick: () => void }) {
+function OptionCard({ o, on, onPick, seasonId, onSeason }: {
+  o: ShownOption; on: boolean; onPick: () => void; seasonId?: string; onSeason?: (id: string) => void;
+}) {
   const m = o.macros;
   const id = useId();
+  const list = seasoningsFor(o);
+  const chosen = list.find(x => x.id === seasonId);
+  // the seasoning picker sits inside the card: its taps and keys shouldn't pick the card
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   return (
     <div role="button" tabIndex={0} className="opt" aria-pressed={on} onClick={onPick} aria-describedby={`${id}-i ${id}-w`}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } }}
@@ -28,6 +36,17 @@ function OptionCard({ o, on, onPick }: { o: ShownOption; on: boolean; onPick: ()
         <span className="mchip kcal">{r0(m.kcal)} cal</span>
       </span>
       <ul className="ings" id={`${id}-i`}>{o.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+      {o.grams ? <span className="opt-weight tnum">Total weight <b>{weightText(o.grams)}</b></span> : null}
+      {onSeason && (
+        <span className="season" onClick={stop} onKeyDown={stop}>
+          <label htmlFor={`${id}-s`}>Seasoning</label>
+          <select id={`${id}-s`} value={chosen?.id ?? ''} onChange={e => onSeason(e.target.value)}>
+            <option value="">Plain, or pick a flavor…</option>
+            {list.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          {chosen && <span className="season-mix">{chosen.mix}. Adds almost no calories.</span>}
+        </span>
+      )}
       <p className="opt-why" id={`${id}-w`}><b>Why it works:</b> {o.why}</p>
     </div>
   );
@@ -37,8 +56,9 @@ function OptionCard({ o, on, onPick }: { o: ShownOption; on: boolean; onPick: ()
  * Native swipe carousel (scroll-snap). Picking a card never moves it; it re-centers only when it first
  * mounts (page load, tab switch) or when its cards are swapped (resetKey changes).
  */
-export function Carousel({ options, selected, onPick, label, resetKey }: {
+export function Carousel({ options, selected, onPick, label, resetKey, season, onSeason }: {
   options: ShownOption[]; selected?: string; onPick: (key: string) => void; label: string; resetKey: string;
+  season?: Record<string, string>; onSeason?: (key: string, id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -86,7 +106,8 @@ export function Carousel({ options, selected, onPick, label, resetKey }: {
   return (
     <div className="cwrap">
       <div className="carousel" ref={ref} role="group" aria-roledescription="carousel" aria-label={label}>
-        {options.map(o => <OptionCard key={o.key} o={o} on={o.key === selected} onPick={() => onPick(o.key)} />)}
+        {options.map(o => <OptionCard key={o.key} o={o} on={o.key === selected} onPick={() => onPick(o.key)}
+          seasonId={season?.[o.key]} onSeason={onSeason && (id => onSeason(o.key, id))} />)}
       </div>
       {n > 1 && (
         <div className="cnav">

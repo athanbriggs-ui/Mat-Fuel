@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readRequest, readSync, usdaFood } from './meal-ai.js';
+import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readRequest, readSync, usdaFood, offFood } from './meal-ai.js';
 
 const body = (o: object = {}) => ({
   code: 'MATS',
@@ -120,6 +120,16 @@ describe('meal estimate', () => {
       { food: 'mystery', amount: '1', protein_g: -3, carbs_g: 1, fat_g: 1 },
     ] }, 'x');
     expect(m).toEqual({ name: 'Chicken bowl', lines: ['6 oz chicken breast', '1 cup white rice'], P: 56, C: 45, F: 6.4 });
+  });
+  it('adds up the total weight when Gemini gives grams', () => {
+    const m = cleanEstimate({ name: 'Bowl', items: [
+      { food: 'chicken breast', amount: '170 g (6 oz)', grams: 170, protein_g: 52, carbs_g: 0, fat_g: 6 },
+      { food: 'white rice', amount: '158 g (5.6 oz)', grams: 158, protein_g: 4, carbs_g: 45, fat_g: 0.4 },
+    ] }, 'x');
+    expect(m).toMatchObject({ lines: ['170 g (6 oz) chicken breast', '158 g (5.6 oz) white rice'], grams: 328 });
+  });
+  it('asks for weights, not cups', () => {
+    expect(estimatePrompt({ text: 'rice', name: '' })).not.toMatch(/\bcups?\b/);
   });
   it('refuses nothing, nonsense and unsafe answers', () => {
     expect(cleanEstimate({ items: [] }, 'x')).toBeNull();
@@ -295,6 +305,42 @@ describe('barcode lookup (USDA)', () => {
     expect((await worker.fetch(post('/food', { upc: 'abc' }), env)).status).toBe(400);
     const busy = vi.fn(async () => new Response('{}', { status: 429 }));
     expect((await worker.fetch(post('/food', { upc: '036000291452' }), env, undefined, busy as unknown as typeof fetch)).status).toBe(429);
+  });
+});
+
+describe('barcode lookup (Open Food Facts)', () => {
+  const product = { code: '3017620422003', product_name: 'Nutella', brands: 'Ferrero,Nutella', serving_size: '15 g', serving_quantity: 15,
+    nutriments: { proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9, 'energy-kcal_100g': 539 } };
+  it('per-100 g numbers are scaled to one serving', () => {
+    expect(offFood(product, '3017620422003')).toEqual({ name: 'Nutella', brand: 'Ferrero', upc: '3017620422003', serving: '15 g', source: 'Open Food Facts',
+      label: { P: 0.9, C: 8.6, F: 4.6, kcal: 81 } });
+  });
+  it('uses per-serving numbers when the label has them', () => {
+    const f = offFood({ ...product, nutriments: { ...product.nutriments, proteins_serving: 1, carbohydrates_serving: 9, fat_serving: 5, 'energy-kcal_serving': 80 } }, 'x');
+    expect(f.label).toEqual({ P: 1, C: 9, F: 5, kcal: 80 });
+  });
+  it('no serving size: per 100 g', () => {
+    expect(offFood({ ...product, serving_size: '', serving_quantity: undefined }, 'x')).toMatchObject({ serving: '100 g', label: { P: 6.3 } });
+  });
+  const both = (usdaStatus: number) => vi.fn(async (url: string) => url.includes('openfoodfacts')
+    ? new Response(JSON.stringify({ status: 1, product }), { status: 200 })
+    : new Response(JSON.stringify({ foods: [] }), { status: usdaStatus }));
+  it('POST /food: USDA doesn\'t have it, Open Food Facts does', async () => {
+    const f = both(200);
+    const r = await worker.fetch(post('/food', { upc: '3017620422003' }), env, undefined, f as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+    expect((await r.json()).food).toMatchObject({ name: 'Nutella', source: 'Open Food Facts' });
+    const off = f.mock.calls.find(c => String(c[0]).includes('openfoodfacts')) as unknown as [string, RequestInit];
+    expect(off[0]).toMatch(/world\.openfoodfacts\.org\/api\/v2\/product\/3017620422003\.json/);
+    expect(JSON.stringify(off[1].headers)).toContain('MatFuel/1.0');
+  });
+  it('POST /food: USDA down, Open Food Facts still answers', async () => {
+    const r = await worker.fetch(post('/food', { upc: '3017620422010' }), env, undefined, both(500) as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+  });
+  it('POST /food: both down is a 502', async () => {
+    const down = vi.fn(async () => new Response('{}', { status: 500 }));
+    expect((await worker.fetch(post('/food', { upc: '3017620422027' }), env, undefined, down as unknown as typeof fetch)).status).toBe(502);
   });
 });
 

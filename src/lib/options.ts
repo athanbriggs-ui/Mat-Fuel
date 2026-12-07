@@ -1,7 +1,7 @@
 // Which option cards a meal shows, and how the recycle button swaps them.
 import { OPTIONS_SHOWN } from '../config';
 import type { AiOption, Macros3, Plan, ShownOption } from '../types';
-import { ingredientText, kcalOf, optionMacros } from './calc';
+import { ingredientText, itemsGrams, kcalOf, optionMacros } from './calc';
 import { rankedPool, type Prefs } from './prefs';
 import { scaleItems, type ScaledSlot } from './scale';
 
@@ -16,7 +16,7 @@ export function libraryOption(id: string, slot: ScaledSlot, plan: Plan): ShownOp
   return {
     key: libKey(id), source: 'library', name: o.name,
     lines: items.map(([f, q]) => ingredientText(plan.foods[f], q)),
-    macros: optionMacros({ items }, plan.foods), why: o.why,
+    macros: optionMacros({ items }, plan.foods), why: o.why, grams: itemsGrams(items, plan.foods),
   };
 }
 export const isMine = (key: string) => key.startsWith('my:');
@@ -36,6 +36,7 @@ export function aiShown(a: AiOption, slot?: Pick<ScaledSlot, 'target'>): ShownOp
   const mine = isMine(a.key);
   return {
     key: a.key, source: mine ? 'mine' : 'ai', name: a.name, lines: a.lines, macros: { P: a.P, C: a.C, F: a.F, kcal: kcalOf(a) },
+    ...(a.grams ? { grams: a.grams } : {}),
     why: mine ? [a.why, slot ? fitNote(a, slot.target) : ''].filter(Boolean).join(' ') : a.why,
   };
 }

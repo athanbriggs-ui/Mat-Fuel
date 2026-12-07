@@ -38,14 +38,14 @@ describe('portions', () => {
   it('factor 1 changes nothing', () => expect(scaleItems(plan.options.b1, plan.foods, 1)).toBe(plan.options.b1.items));
   it('rounds to amounts you can measure and lands near the scaled calories', () => {
     const items = scaleItems(plan.options.d1, plan.foods, 1.4);
-    expect(items.map(([id, q]) => ingredientText(plan.foods[id], q))).toEqual(['5½ oz cooked chicken breast', '1⅓ cup cooked white rice', '1⅓ cup broccoli', '1½ tsp olive oil']);
+    expect(items.map(([id, q]) => ingredientText(plan.foods[id], q))).toEqual(['160 g (5.6 oz) cooked chicken breast', '220 g (7.8 oz) cooked white rice', '125 g (4.4 oz) broccoli', '6 g (1⅓ tsp) olive oil']);
     const k0 = optionMacros(plan.options.d1, plan.foods).kcal, k1 = optionMacros({ items }, plan.foods).kcal;
     expect(k1 / k0).toBeGreaterThan(1.25); expect(k1 / k0).toBeLessThan(1.55);
   });
   it('keeps eggs, rice cakes and pouches whole', () => {
     expect(measurable('egg', plan.foods.egg, 2.6)).toBe(3);
     expect(measurable('egg', plan.foods.egg, 0.3)).toBe(1);
-    expect(measurable('cor', plan.foods.cor, 0.345)).toBeCloseTo(1 / 3);
+    expect(measurable('cor', plan.foods.cor, 0.345)).toBeCloseTo((60 / 44) * 0.25);   // 60 g of dry Cream of Rice
     expect(measurable('banana', plan.foods.banana, 0.7)).toBe(0.5);
   });
   it('never rounds an ingredient away', () => {

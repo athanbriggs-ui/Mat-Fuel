@@ -59,18 +59,18 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
     out[a.slot.id] = got
       .filter(o => o && typeof o.name === 'string' && Array.isArray(o.lines) && !textAvoided([o.name, ...o.lines].join(' '), profile.avoid))
       .map(o => ({ key: newKey(), name: o.name, lines: o.lines.map(String), P: +o.P || 0, C: +o.C || 0, F: +o.F || 0, why: String(o.why || ''), taste: o.taste,
-        ...(o.pantry ? { pantry: true } : {}) }));
+        ...(+(o.grams ?? 0) > 0 ? { grams: Math.round(+(o.grams ?? 0)) } : {}), ...(o.pantry ? { pantry: true } : {}) }));
   }
   return out;
 }
 
-export interface Estimate { name: string; lines: string[]; P: number; C: number; F: number }
+export interface Estimate { name: string; lines: string[]; P: number; C: number; F: number; grams?: number }
 /** Gemini counts a meal the teammate typed ("2 eggs, toast with jam, a banana"). */
 export async function estimateMeal(profile: Profile, text: string, name: string): Promise<Estimate> {
   const j = await post('/estimate', { code: profile.ai.code.trim(), text, name }, 40e3);
   const m = j && j.meal;
   if (!m || !Array.isArray(m.lines)) throw new AiError('server', 'Gemini couldn’t count that meal.');
-  return { name: String(m.name || name || 'My meal'), lines: m.lines.map(String), P: +m.P || 0, C: +m.C || 0, F: +m.F || 0 };
+  return { name: String(m.name || name || 'My meal'), lines: m.lines.map(String), P: +m.P || 0, C: +m.C || 0, F: +m.F || 0, ...(+m.grams > 0 ? { grams: Math.round(+m.grams) } : {}) };
 }
 
 export interface PantryGuess { name: string; category: PantryCategory; amount?: string }
@@ -80,8 +80,8 @@ export async function readPantryAi(profile: Profile, text: string, images: { mim
   return Array.isArray(j?.items) ? j.items : [];
 }
 
-export interface BarcodeFood { name: string; brand: string; upc: string; serving: string; label?: { kcal: number; P: number; C: number; F: number } }
-/** A scanned barcode, looked up in USDA FoodData Central by the team server. Null when USDA doesn't have it. */
+export interface BarcodeFood { name: string; brand: string; upc: string; serving: string; source?: string; label?: { kcal: number; P: number; C: number; F: number } }
+/** A scanned barcode, looked up by the team server in USDA FoodData Central, then Open Food Facts. Null when neither has it. */
 export async function lookupBarcode(upc: string): Promise<BarcodeFood | null> {
   try {
     const j = await post('/food', { upc }, 25e3);

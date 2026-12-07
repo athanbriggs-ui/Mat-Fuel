@@ -7,7 +7,8 @@
       "per": 1,
       "P": 6,
       "C": 0.5,
-      "F": 5
+      "F": 5,
+      "g": 50
     },
     "ewhite": {
       "name": "liquid egg whites",
@@ -16,7 +17,8 @@
       "per": 0.25,
       "P": 6.5,
       "C": 0.5,
-      "F": 0
+      "F": 0,
+      "g": 61
     },
     "whey": {
       "name": "scoop whey protein",
@@ -25,7 +27,8 @@
       "per": 1,
       "P": 25,
       "C": 3,
-      "F": 1.5
+      "F": 1.5,
+      "g": 32
     },
     "skim": {
       "name": "skim milk",
@@ -34,7 +37,9 @@
       "per": 1,
       "P": 8,
       "C": 12,
-      "F": 0
+      "F": 0,
+      "g": 240,
+      "liquid": true
     },
     "choc": {
       "name": "lowfat chocolate milk",
@@ -43,7 +48,9 @@
       "per": 1,
       "P": 8,
       "C": 26,
-      "F": 2.5
+      "F": 2.5,
+      "g": 240,
+      "liquid": true
     },
     "banana": {
       "name": "medium banana",
@@ -52,7 +59,8 @@
       "per": 1,
       "P": 1,
       "C": 27,
-      "F": 0
+      "F": 0,
+      "g": 118
     },
     "berries": {
       "name": "berries",
@@ -61,7 +69,8 @@
       "per": 0.5,
       "P": 0.5,
       "C": 10,
-      "F": 0
+      "F": 0,
+      "g": 74
     },
     "pineapple": {
       "name": "pineapple chunks",
@@ -70,7 +79,8 @@
       "per": 0.5,
       "P": 0.5,
       "C": 11,
-      "F": 0
+      "F": 0,
+      "g": 83
     },
     "honey": {
       "name": "honey",
@@ -79,7 +89,8 @@
       "per": 1,
       "P": 0,
       "C": 17,
-      "F": 0
+      "F": 0,
+      "g": 21
     },
     "jam": {
       "name": "jam",
@@ -88,7 +99,8 @@
       "per": 1,
       "P": 0,
       "C": 13,
-      "F": 0
+      "F": 0,
+      "g": 20
     },
     "rice": {
       "name": "cooked white rice",
@@ -97,7 +109,8 @@
       "per": 1,
       "P": 4,
       "C": 45,
-      "F": 0
+      "F": 0,
+      "g": 158
     },
     "bread": {
       "name": "slice white bread",
@@ -106,7 +119,8 @@
       "per": 1,
       "P": 2,
       "C": 13,
-      "F": 1
+      "F": 1,
+      "g": 28
     },
     "bagel": {
       "name": "plain bagel",
@@ -115,7 +129,8 @@
       "per": 1,
       "P": 10,
       "C": 50,
-      "F": 1.5
+      "F": 1.5,
+      "g": 105
     },
     "muffin": {
       "name": "English muffin",
@@ -124,7 +139,8 @@
       "per": 1,
       "P": 4,
       "C": 25,
-      "F": 1
+      "F": 1,
+      "g": 57
     },
     "oats": {
       "name": "dry rolled oats",
@@ -133,7 +149,8 @@
       "per": 0.5,
       "P": 5,
       "C": 27,
-      "F": 3
+      "F": 3,
+      "g": 40
     },
     "cor": {
       "name": "dry Cream of Rice",
@@ -142,7 +159,8 @@
       "per": 0.25,
       "P": 3,
       "C": 35,
-      "F": 0
+      "F": 0,
+      "g": 44
     },
     "ricecake": {
       "name": "plain rice cake",
@@ -151,7 +169,8 @@
       "per": 1,
       "P": 0.5,
       "C": 7,
-      "F": 0
+      "F": 0,
+      "g": 9
     },
     "pretzel": {
       "name": "pretzels",
@@ -160,7 +179,8 @@
       "per": 1,
       "P": 3,
       "C": 23,
-      "F": 1
+      "F": 1,
+      "g": 28
     },
     "applesauce": {
       "name": "applesauce pouch",
@@ -169,7 +189,8 @@
       "per": 1,
       "P": 0,
       "C": 20,
-      "F": 0
+      "F": 0,
+      "g": 90
     },
     "gyog": {
       "name": "nonfat Greek yogurt",
@@ -178,7 +199,8 @@
       "per": 1,
       "P": 23,
       "C": 8,
-      "F": 0
+      "F": 0,
+      "g": 227
     },
     "cottage": {
       "name": "lowfat cottage cheese",
@@ -187,7 +209,8 @@
       "per": 0.5,
       "P": 14,
       "C": 5,
-      "F": 2
+      "F": 2,
+      "g": 113
     },
     "pb": {
       "name": "peanut butter",
@@ -196,7 +219,8 @@
       "per": 1,
       "P": 4,
       "C": 3,
-      "F": 8
+      "F": 8,
+      "g": 16
     },
     "chicken": {
       "name": "cooked chicken breast",
@@ -205,7 +229,8 @@
       "per": 4,
       "P": 35,
       "C": 0,
-      "F": 4
+      "F": 4,
+      "g": 113
     },
     "beef": {
       "name": "raw 93/7 ground beef",
@@ -214,7 +239,8 @@
       "per": 4,
       "P": 23,
       "C": 0,
-      "F": 8
+      "F": 8,
+      "g": 113
     },
     "fish": {
       "name": "cooked white fish (cod/tilapia)",
@@ -223,7 +249,8 @@
       "per": 4,
       "P": 26,
       "C": 0,
-      "F": 2
+      "F": 2,
+      "g": 113
     },
     "salmon": {
       "name": "cooked salmon",
@@ -232,7 +259,8 @@
       "per": 4,
       "P": 24,
       "C": 0,
-      "F": 11
+      "F": 11,
+      "g": 113
     },
     "tuna": {
       "name": "tuna pouch",
@@ -241,7 +269,8 @@
       "per": 1,
       "P": 16,
       "C": 0,
-      "F": 1
+      "F": 1,
+      "g": 74
     },
     "turkey": {
       "name": "deli turkey",
@@ -250,7 +279,8 @@
       "per": 2,
       "P": 10,
       "C": 1,
-      "F": 1
+      "F": 1,
+      "g": 57
     },
     "potato": {
       "name": "medium peeled potato",
@@ -259,7 +289,8 @@
       "per": 1,
       "P": 4,
       "C": 37,
-      "F": 0
+      "F": 0,
+      "g": 170
     },
     "pasta": {
       "name": "cooked pasta",
@@ -268,7 +299,8 @@
       "per": 1,
       "P": 8,
       "C": 43,
-      "F": 1
+      "F": 1,
+      "g": 140
     },
     "marinara": {
       "name": "marinara",
@@ -277,7 +309,8 @@
       "per": 0.5,
       "P": 2,
       "C": 10,
-      "F": 2
+      "F": 2,
+      "g": 125
     },
     "broccoli": {
       "name": "broccoli",
@@ -286,7 +319,8 @@
       "per": 1,
       "P": 3,
       "C": 6,
-      "F": 0
+      "F": 0,
+      "g": 91
     },
     "gbeans": {
       "name": "green beans",
@@ -295,7 +329,8 @@
       "per": 1,
       "P": 2,
       "C": 7,
-      "F": 0
+      "F": 0,
+      "g": 125
     },
     "oil": {
       "name": "olive oil",
@@ -304,7 +339,8 @@
       "per": 1,
       "P": 0,
       "C": 0,
-      "F": 5
+      "F": 5,
+      "g": 4.5
     },
     "sport": {
       "name": "sports drink",
@@ -313,7 +349,9 @@
       "per": 12,
       "P": 0,
       "C": 21,
-      "F": 0
+      "F": 0,
+      "g": 355,
+      "liquid": true
     }
   },
   "options": {

@@ -12,7 +12,7 @@ const state = (): AppState => {
   const date = '2026-12-04';
   const slot = planDay(date, profile).slots[0];
   return {
-    v: 1, profile, ai: {}, mine: {}, flex: {}, device: 'b'.repeat(24), pantry: [], theme: 'auto', prefSig: '',
+    v: 1, profile, ai: {}, mine: {}, flex: {}, device: 'b'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '',
     weights: { '2026-09-01': 140, '2026-11-27': 131.5, '2026-12-04': 130 },
     days: {
       [date]: { sel: { [slot.id]: `lib:${slot.options[0]}` }, water: 40, shown: {}, off: {} },

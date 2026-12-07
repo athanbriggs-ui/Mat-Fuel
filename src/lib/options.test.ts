@@ -20,7 +20,8 @@ describe('shown options', () => {
   });
   it('builds the card text from the data', () => {
     const o = libraryOption('b1', brk, plan)!;
-    expect(o.lines).toEqual(['2 large eggs', '½ cup liquid egg whites', '1 slice white bread', '1 medium banana']);
+    expect(o.lines).toEqual(['2 large eggs (100 g)', '120 g (4.2 oz) liquid egg whites', '1 slice white bread (30 g)', '1 medium banana (120 g)']);
+    expect(o.grams).toBe(100 + 120 + 30 + 120);
     expect(Math.round(o.macros.kcal)).toBe(379);
   });
 });

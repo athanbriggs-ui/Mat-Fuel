@@ -1,4 +1,4 @@
-// Scan a food's barcode with the camera (or type the number under it), look it up in USDA's food list,
+// Scan a food's barcode with the camera (or type the number under it), look it up in USDA's food list or Open Food Facts,
 // and add it to the pantry. Stays open for the next item.
 import { useEffect, useRef, useState } from 'react';
 import type { PantryCategory, PantryItem } from '../types';
@@ -118,7 +118,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
       <div className="sheet-head">
         <div>
           <h2 id="scan-h">Scan a barcode</h2>
-          <p className="sub">Looks the food up in USDA’s FoodData Central list.</p>
+          <p className="sub">Looks the food up in USDA’s FoodData Central, then Open Food Facts.</p>
         </div>
         <button type="button" className="btn ghost sm" onClick={() => ref.current?.close()}>Done</button>
       </div>
@@ -152,6 +152,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
           {step.food.label
             ? <p className="fine tnum">Per {step.food.serving || 'serving'}: {step.food.label.kcal} cal · {step.food.label.P} g protein · {step.food.label.C} g carbs · {step.food.label.F} g fat</p>
             : <p className="fine">No nutrition numbers listed for this one.</p>}
+          {step.food.source && <p className="fine">From {step.food.source}.</p>}
           {nameFields}
           <div className="row2">
             <button type="button" className="btn ghost" onClick={() => setStep({ s: 'scan' })}>Skip it</button>
@@ -163,7 +164,7 @@ export function ScanSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (ite
       {(step.s === 'missing' || step.s === 'error') && (
         <div className="scan-result">
           <p className={step.s === 'error' ? 'err' : 'notice warn'} role="alert">
-            {step.s === 'error' ? `${step.msg} ` : `USDA’s list doesn’t have ${step.code}. `}Add it by name instead:
+            {step.s === 'error' ? `${step.msg} ` : `USDA and Open Food Facts don’t have ${step.code}. `}Add it by name instead:
           </p>
           {nameFields}
           <div className="row2">

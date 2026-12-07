@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { plan } from '../data/plan';
-import { bandText, carbTiming, dayTarget, dayTotals, formatAmount, ingredientText, optionMacros, proteinBand, status } from './calc';
+import { bandText, carbTiming, dayTarget, dayTotals, formatAmount, ingredientText, itemsGrams, optionMacros, proteinBand, status, weightText } from './calc';
 
 const r = (m: { P: number; C: number; F: number; kcal: number }) => [Math.round(m.P), Math.round(m.C), Math.round(m.F), Math.round(m.kcal)];
 
@@ -23,15 +23,32 @@ describe('amount formatting', () => {
 
 describe('ingredient text', () => {
   const f = plan.foods;
-  it('["chicken",0.75] → "3 oz cooked chicken breast"', () => expect(ingredientText(f.chicken, 0.75)).toBe('3 oz cooked chicken breast'));
-  it('["egg",2] → "2 large eggs"', () => expect(ingredientText(f.egg, 2)).toBe('2 large eggs'));
-  it('["ewhite",2] → "½ cup liquid egg whites"', () => expect(ingredientText(f.ewhite, 2)).toBe('½ cup liquid egg whites'));
-  it('singular at 1 or less', () => {
-    expect(ingredientText(f.egg, 1)).toBe('1 large egg');
-    expect(ingredientText(f.banana, 0.5)).toBe('½ medium banana');
-    expect(ingredientText(f.whey, 0.5)).toBe('½ scoop whey protein');
+  it('weighed foods in grams and ounces', () => {
+    expect(ingredientText(f.chicken, 0.75)).toBe('85 g (3 oz) cooked chicken breast');
+    expect(ingredientText(f.rice, 1)).toBe('160 g (5.6 oz) cooked white rice');
+    expect(ingredientText(f.ewhite, 2)).toBe('120 g (4.2 oz) liquid egg whites');
   });
-  it('honey ¼ tbsp', () => expect(ingredientText(f.honey, 0.25)).toBe('¼ tbsp honey'));
+  it('no cups anywhere', () => {
+    for (const food of Object.values(f)) expect(ingredientText(food, 1)).not.toMatch(/\bcups?\b/);
+  });
+  it('drinks in ml and fluid ounces', () => {
+    expect(ingredientText(f.skim, 1)).toBe('240 ml (8.1 fl oz) skim milk');
+    expect(ingredientText(f.sport, 1)).toBe('355 ml (12 fl oz) sports drink');
+  });
+  it('spoon foods keep the spoon next to the grams', () => {
+    expect(ingredientText(f.pb, 2)).toBe('30 g (2 tbsp) peanut butter');
+    expect(ingredientText(f.oil, 1)).toBe('5 g (1 tsp) olive oil');
+  });
+  it('counted foods show their weight too, singular at 1 or less', () => {
+    expect(ingredientText(f.egg, 2)).toBe('2 large eggs (100 g)');
+    expect(ingredientText(f.egg, 1)).toBe('1 large egg (50 g)');
+    expect(ingredientText(f.banana, 0.5)).toBe('½ medium banana (60 g)');
+    expect(ingredientText(f.whey, 0.5)).toBe('½ scoop whey protein (16 g)');
+  });
+  it('total weight', () => {
+    expect(itemsGrams(plan.options.d1.items, f)).toBe(115 + 160 + 90 + 5);
+    expect(weightText(370)).toBe('370 g · 13 oz');
+  });
 });
 
 describe('day math', () => {

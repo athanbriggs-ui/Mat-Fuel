@@ -24,7 +24,7 @@ const ALIASES: [string, FoodId][] = ([
 const UNITS: Record<string, ['cup' | 'oz' | 'tbsp' | 'tsp' | 'g', number]> = {
   cup: ['cup', 1], cups: ['cup', 1], oz: ['oz', 1], ounce: ['oz', 1], ounces: ['oz', 1], lb: ['oz', 16], lbs: ['oz', 16], pound: ['oz', 16], pounds: ['oz', 16],
   tbsp: ['tbsp', 1], tablespoon: ['tbsp', 1], tablespoons: ['tbsp', 1], tbs: ['tbsp', 1], tsp: ['tsp', 1], teaspoon: ['tsp', 1], teaspoons: ['tsp', 1],
-  g: ['g', 1], gram: ['g', 1], grams: ['g', 1],
+  g: ['g', 1], gram: ['g', 1], grams: ['g', 1], kg: ['g', 1000], ml: ['g', 1], milliliters: ['g', 1],
 };
 const TSP: Record<string, number> = { tsp: 1, tbsp: 3, cup: 48 };
 /** A count with no unit ("3 egg whites", "2 chicken breasts"), in the food list's unit. Others count as servings. */
@@ -58,8 +58,10 @@ export function parseLine(line: string, foods: Plan['foods']): ParsedLine {
   if (unit) {
     const [u, times] = unit;
     n *= times;
-    if (u === 'g') { if (f.unit !== 'oz') return { line }; n /= 28.35; }
-    else if (!f.unit) return { line };                        // "1 cup eggs": can't count that
+    // by weight works for every food: "150 g rice", "200 ml milk", "6 oz potato", "100 g banana"
+    if (u === 'g') return { line, food: id, q: +(n / f.g).toFixed(4) };
+    if (u === 'oz' && f.unit !== 'oz') return { line, food: id, q: +((n * (f.liquid ? 29.57 : 28.35)) / f.g).toFixed(4) };
+    if (!f.unit) return { line };                             // "1 cup eggs": can't count that
     else if (u !== f.unit) {
       if (!TSP[u] || !TSP[f.unit]) return { line };
       n = (n * TSP[u]) / TSP[f.unit];
@@ -75,7 +77,9 @@ export const mealLines = (text: string) =>
 /** Totals for the lines the food list knows, plus the lines it doesn't. */
 export function countMeal(text: string, foods: Plan['foods']) {
   const parsed = mealLines(text).map(l => parseLine(l, foods));
-  let P = 0, C = 0, F = 0;
-  for (const p of parsed) if (p.food && p.q) { const f = foods[p.food]; P += f.P * p.q; C += f.C * p.q; F += f.F * p.q; }
-  return { P, C, F, lines: parsed.map(p => p.line), unknown: parsed.filter(p => !p.food).map(p => p.line) };
+  let P = 0, C = 0, F = 0, g = 0;
+  for (const p of parsed) if (p.food && p.q) { const f = foods[p.food]; P += f.P * p.q; C += f.C * p.q; F += f.F * p.q; g += f.g * p.q; }
+  const unknown = parsed.filter(p => !p.food).map(p => p.line);
+  // the weight only when every line was counted
+  return { P, C, F, lines: parsed.map(p => p.line), unknown, ...(unknown.length ? {} : { grams: Math.round(g) }) };
 }

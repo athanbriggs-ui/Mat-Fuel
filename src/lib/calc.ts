@@ -97,13 +97,34 @@ export function formatAmount(x: number): string {
   return (whole ? String(whole) : '') + best[1];
 }
 
-/** "{amount} {unit} {name}" with a unit, else "{amount} {name|plural}" (singular when amount ≤ 1). */
+/** Grams as shown: to the gram under 20 g, else to the nearest 5 g. */
+export const roundGrams = (g: number) => (g < 20 ? Math.max(1, Math.round(g)) : Math.round(g / 5) * 5);
+/** 28.35 g → "1", 160 g → "5.6" (ounces, one decimal, no trailing .0). */
+export const ozText = (g: number) => String(+(g / 28.35).toFixed(g >= 285 ? 0 : 1));
+/** 240 ml → "8.1" (US fluid ounces). */
+export const flOzText = (ml: number) => String(+(ml / 29.57).toFixed(ml >= 295 ? 0 : 1));
+/** The weight of an amount of a food, rounded the way it's shown. */
+export const gramsOf = (food: Food, q: number) => roundGrams(food.g * q);
+/** "412 g · 14.5 oz" */
+export const weightText = (g: number) => `${Math.round(g).toLocaleString('en-US')} g · ${ozText(g)} oz`;
+
+/**
+ * Weights, not cups:
+ *   weighed foods  "160 g (5.6 oz) cooked white rice"
+ *   spoon foods    "30 g (2 tbsp) peanut butter"      (the spoon is how most people measure these)
+ *   drinks         "240 ml (8.1 fl oz) skim milk"
+ *   counted foods  "2 large eggs (100 g)"
+ */
 export function ingredientText(food: Food, q: number): string {
-  const amount = food.per * q;
-  const a = formatAmount(amount);
-  if (food.unit) return `${a} ${food.unit} ${food.name}`;
-  return `${a} ${amount <= 1 ? food.name : food.plural}`;
+  const amount = food.per * q, g = gramsOf(food, q);
+  if (!food.unit) return `${formatAmount(amount)} ${amount <= 1 ? food.name : food.plural} (${g} g)`;
+  if (food.liquid) return `${g} ml (${flOzText(g)} fl oz) ${food.name}`;
+  if (food.unit === 'tbsp' || food.unit === 'tsp') return `${g} g (${formatAmount(amount)} ${food.unit}) ${food.name}`;
+  return `${g} g (${ozText(g)} oz) ${food.name}`;
 }
+/** The meal's total weight, the sum of the weights shown on its lines. */
+export const itemsGrams = (items: [string, number][], foods: Record<string, Food>) =>
+  items.reduce((s, [id, q]) => s + (foods[id] ? gramsOf(foods[id], q) : 0), 0);
 
 export const round = (n: number) => Math.round(n);
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');

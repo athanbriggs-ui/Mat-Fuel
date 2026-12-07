@@ -1,6 +1,6 @@
 // Fits the Appendix A plan (built for 1,700 kcal) to each teammate's targets.
 import type { DayType, Food, FoodId, Option, Plan, Slot } from '../types';
-import { dayTarget, kcalOf, phaseTargets } from './calc';
+import { dayTarget, kcalOf, phaseTargets, roundGrams } from './calc';
 import type { Targets } from './profile';
 
 export interface ScaledSlot extends Slot {
@@ -30,19 +30,11 @@ export function scaleDay(day: DayType, t: Pick<Targets, 'P' | 'C' | 'F' | 'split
 
 /** Foods you only count whole (no half eggs or half tuna pouches). */
 const WHOLE = new Set(['egg', 'ricecake', 'applesauce', 'tuna']);
-const STEP: Record<Food['unit'], number> = { '': 0.5, cup: 0.25, oz: 0.5, tbsp: 0.25, tsp: 0.5 };
-const THIRDS = [0, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1];
-
-/** Rounds an amount to something you can measure: whole eggs, ½ banana, ⅓ cup, ½ oz… */
+/** Rounds an amount to something you can measure: whole eggs, ½ banana; weighed foods to the gram (under 20 g) or 5 g. */
 export function measurable(id: FoodId, f: Food, amount: number): number {
   if (WHOLE.has(id)) return Math.max(1, Math.round(amount));
-  if (f.unit === 'cup' || f.unit === 'tbsp') {
-    const whole = Math.floor(amount);
-    const frac = THIRDS.reduce((b, x) => (Math.abs(amount - whole - x) < Math.abs(amount - whole - b) ? x : b), 0);
-    return Math.max(0.25, whole + frac);
-  }
-  const step = STEP[f.unit] ?? 0.25;
-  return Math.max(step, Math.round(amount / step) * step);
+  if (!f.unit) return Math.max(0.5, Math.round(amount / 0.5) * 0.5);
+  return (roundGrams((amount / f.per) * f.g) / f.g) * f.per;
 }
 
 /** Scales an option's portions to this teammate, each rounded to an amount you can measure. */

@@ -96,7 +96,7 @@ export function PantryView({ items, profile, plan, canAi, onBack, onAdd, onRemov
         <h2 className="h" id="pn-add">Add food</h2>
         {aiAvailable()
           ? <button type="button" className="btn primary wide" onClick={() => setScan(true)}><Barcode /> Scan a barcode</button>
-          : <p className="fine">Barcode scanning needs the team server (it looks foods up in USDA’s list). Type your foods below instead.</p>}
+          : <p className="fine">Barcode scanning needs the team server (it looks foods up in USDA’s list and Open Food Facts). Type your foods below instead.</p>}
 
         <div className="field">
           <label htmlFor="pantry-text">Type what you have <span className="hint">(one per line or separated by commas)</span></label>

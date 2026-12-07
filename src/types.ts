@@ -6,6 +6,8 @@ export type Unit = '' | 'cup' | 'oz' | 'tbsp' | 'tsp';
 export interface Food {
   name: string; plural: string; unit: Unit;
   per: number; P: number; C: number; F: number;
+  g: number;            // grams in `per` of `unit` (ml for drinks)
+  liquid?: boolean;     // shown in ml and fl oz
 }
 export interface Option {
   name: string;
@@ -78,6 +80,7 @@ export interface ShownOption {
   macros: Macros;
   why: string;
   pantry?: boolean;            // made only from foods in the pantry
+  grams?: number;              // total weight of the meal (drinks counted as 1 g per ml)
 }
 
 /** A Gemini option (through the team server), or a teammate's own meal (key 'my:…'). */
@@ -89,4 +92,5 @@ export interface AiOption {
   why: string;
   taste?: 'sweet' | 'savory';
   pantry?: boolean;            // Gemini made it from the pantry only (checked on the server)
+  grams?: number;              // total weight, when known
 }
