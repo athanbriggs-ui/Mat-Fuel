@@ -7,9 +7,10 @@ import type { DayState } from '../state';
 import type { ShownOption } from '../types';
 import { addDays, isoDate, parseDate } from '../lib/profile';
 import { dayNotes, eventTitle, KIND_LONG, niceDate, weighInFor, weighInWords } from '../lib/schedule';
-import { clockRange, eventTime, LEVELS } from '../lib/mysched';
+import { clockRange, eventTime, LEVELS, toHM } from '../lib/mysched';
 import { personalize } from '../lib/text';
-import { FOOTER } from '../config';
+import { FOOTER, LEAD_UP_DAYS, LEAD_UP_FIBER } from '../config';
+import { RefuelCard } from './Refuel';
 import { TotalsCard, WaterCard } from './PlanParts';
 import { Check, Flame, Left, Mark, Right } from './Icons';
 
@@ -55,6 +56,7 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
   // fiber and sodium of the whole planned day, next to what's been eaten so far
   const plannedFs = dayExtras(slots, v.planned);
   const lowFiber = ['t3', 't2', 't1', 'dual', 'match'].includes(day.id);
+  const leadUp = LEAD_UP_DAYS.includes(day.id);
   const left = eat.target.kcal - eat.totals.kcal;
   const done = (id: string) => !!ds.ate[id] || (ds.foods[id]?.length ?? 0) > 0;
   const next = date === today ? slots.find(sl => !done(sl.id)) : undefined;
@@ -110,6 +112,8 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
         </section>
       )}
 
+      {e && <RefuelCard key={`${date}-${e.id ?? ''}`} weighIn={e.weighTimes?.[(info.eventDay ?? 1) - 1]} firstMatch={toHM(e.time)} />}
+
       <section className="card fuel" aria-labelledby="fuel-h">
         <h2 className="vh" id="fuel-h">{date === today ? 'Today’s fuel' : `Fuel on ${niceDate(date)}`}</h2>
         <div className="fuel-top">
@@ -126,7 +130,11 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
           <span><b>Sodium</b> {eat.extras.any ? `${fmt(eat.extras.Na)} mg` : '0 mg'}</span>
           {plannedFs.any && <span className="sub">planned day: {r1(plannedFs.fiber)} g · {fmt(plannedFs.Na)} mg</span>}
         </p>
-        {lowFiber && <p className="fine fs-note">Low-fiber day: keep fiber well under a normal day’s. Keep salt normal; don’t cut it before weigh-in.</p>}
+        {leadUp ? (
+          <p className={`fine fs-note${plannedFs.any && plannedFs.fiber > LEAD_UP_FIBER ? ' warn' : ''}`}>
+            {day.id === 'dual' ? `Low-fiber until you weigh in: keep fiber under ${LEAD_UP_FIBER} g` : `Low-fiber day: under ${LEAD_UP_FIBER} g of fiber today, for the 3 days before weigh-in`}{plannedFs.any ? ` (your planned day: ${r1(plannedFs.fiber)} g${plannedFs.fiber > LEAD_UP_FIBER ? '; pick lower-fiber meals, they’re listed first' : ''})` : ''}. Keep salt normal; don’t cut it.
+          </p>
+        ) : lowFiber && <p className="fine fs-note">After weigh-in, keep fiber and fat low until you’re done wrestling. Keep salt normal.</p>}
         {timing && <p className="fuel-line tnum"><span>Carbs before practice</span><span><b>{r0(timing.before)}</b> / {r0(phase.before)} g</span></p>}
         <details className="fuel-more">
           <summary>All the numbers</summary>

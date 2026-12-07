@@ -27,6 +27,12 @@ export const RULES = {
   safeLossPct: 1.5,       // % body weight a week: the high-school weight-management limit
 } as const;
 
+/** A Wrestler's Guide to Making Weight (Wrestling Nutrition): under 5 g of fiber a day for the 72 hours before weigh-in. */
+export const LEAD_UP_DAYS = ['t3', 't2', 't1', 'dual'];
+export const LEAD_UP_FIBER = 5;
+/** The same guide's daily ranges, g per lb of body weight (shown as a hint next to numbers you type). */
+export const MACRO_RANGES = { protein: [0.7, 1], fat: [0.3, 0.5], carbs: [2, 5] } as const;
+
 /** What counts as on target in the tracker. */
 export const RANGES = {
   carbsBefore: { low: 60, high: 70 },   // % of carbs before practice: anywhere from 60:40 to 70:30
@@ -50,4 +56,4 @@ const runtime = (typeof window !== 'undefined' && (window as unknown as { MATFUE
 export const AI_PROXY: string = (import.meta.env.VITE_AI_PROXY || runtime || '').trim().replace(/\/+$/, '');
 
 export const FOOTER =
-  "Built from the public captions on the wrestlingnutrition Instagram account (last 30 days). His comment-gated PDFs (food lists, lift split, refuel guide) were not available, so the foods here are my examples of the same ideas, not his lists. Food values are standard approximations (about ±10%). This is not medical advice. If you feel dizzy, weak or sick, eat and drink and tell your coach or a parent.";
+  "Built from the public captions on the wrestlingnutrition Instagram account, plus his Post Weigh-In Refuel guide and A Wrestler’s Guide to Making Weight. His lift split wasn’t available, and most meals here are my examples of the same ideas. Food values are standard approximations (about ±10%). This is not medical advice. If you feel dizzy, weak or sick, eat and drink and tell your coach or a parent.";

@@ -422,6 +422,66 @@
       "liquid": true,
       "fiber": 0,
       "Na": 160
+    },
+    "krispies": {
+      "name": "crisp rice cereal (like Rice Krispies)",
+      "plural": "crisp rice cereal (like Rice Krispies)",
+      "unit": "cup",
+      "per": 1,
+      "P": 1.5,
+      "C": 24,
+      "F": 0,
+      "g": 27,
+      "fiber": 0,
+      "Na": 125
+    },
+    "dates": {
+      "name": "Medjool date",
+      "plural": "Medjool dates",
+      "unit": "",
+      "per": 1,
+      "P": 0.4,
+      "C": 18,
+      "F": 0,
+      "g": 24,
+      "fiber": 1.6,
+      "Na": 0
+    },
+    "mango": {
+      "name": "dried mango",
+      "plural": "dried mango",
+      "unit": "oz",
+      "per": 1,
+      "P": 0.5,
+      "C": 22,
+      "F": 0,
+      "g": 28,
+      "fiber": 0.7,
+      "Na": 10
+    },
+    "maple": {
+      "name": "maple syrup",
+      "plural": "maple syrup",
+      "unit": "tbsp",
+      "per": 1,
+      "P": 0,
+      "C": 13,
+      "F": 0,
+      "g": 20,
+      "fiber": 0,
+      "Na": 2
+    },
+    "cheese": {
+      "name": "string cheese",
+      "plural": "string cheese",
+      "unit": "",
+      "per": 1,
+      "P": 7,
+      "C": 1,
+      "F": 6,
+      "g": 28,
+      "fiber": 0,
+      "Na": 200
     }
   },
   "options": {
@@ -1702,87 +1762,77 @@
       "why": "Warm or cold, it's a classic before bed. Protein from milk and fat from peanut butter."
     },
     "wb1": {
-      "name": "Bagel, egg & half a whey shake",
+      "name": "Eggs, half a whey shake & crisp rice with honey",
       "items": [
         [
-          "bagel",
-          1
-        ],
-        [
           "egg",
-          1
+          2
         ],
         [
           "whey",
           0.5
+        ],
+        [
+          "krispies",
+          1
+        ],
+        [
+          "honey",
+          1
         ]
       ],
-      "why": "A bagel packs a lot of carbs into little weight. Mix the half scoop of whey in a little water; that water counts toward your normal day, not less."
+      "why": "Crisp rice cereal and honey are almost all carbs with next to no fiber, and they weigh very little. Mix the half scoop of whey in a little water; that water counts toward your normal day, not less."
     },
     "wb2": {
-      "name": "Eggs, white toast & honey",
+      "name": "Eggs, turkey & honey toast",
       "items": [
-        [
-          "bread",
-          2
-        ],
         [
           "egg",
           2
+        ],
+        [
+          "turkey",
+          1.5
+        ],
+        [
+          "bread",
+          1
+        ],
+        [
+          "honey",
+          1.5
+        ]
+      ],
+      "why": "White toast with honey is low in fiber and light. Eggs and turkey bring the protein without much food weight."
+    },
+    "wb3": {
+      "name": "Whey shake, egg & crisp rice with honey",
+      "items": [
+        [
+          "egg",
+          1
         ],
         [
           "whey",
-          0.5
+          0.75
         ],
         [
-          "honey",
-          1
-        ]
-      ],
-      "why": "Toast and honey are light, low-fiber carbs; eggs and a half scoop of whey cover protein without a heavy bowl."
-    },
-    "wb3": {
-      "name": "Egg & turkey English muffin",
-      "items": [
-        [
-          "muffin",
-          1
-        ],
-        [
-          "egg",
-          2
-        ],
-        [
-          "turkey",
+          "krispies",
           1
         ],
         [
           "honey",
+          1.25
+        ],
+        [
+          "oil",
           1
         ]
       ],
-      "why": "A breakfast sandwich instead of a big bowl of oatmeal or yogurt: same fuel, less weight in your stomach."
+      "why": "Cook the egg in the teaspoon of oil. Crisp rice and honey are low-fiber carbs that weigh little."
     },
     "wl1": {
-      "name": "Turkey bagel with peanut butter",
-      "items": [
-        [
-          "bagel",
-          1
-        ],
-        [
-          "turkey",
-          2
-        ],
-        [
-          "pb",
-          0.5
-        ]
-      ],
-      "why": "Dense carbs and lean protein, no watery sides. Easy to pack for school."
-    },
-    "wl2": {
-      "name": "Chicken on white bread & honey",
+      "name": "Chicken on white bread with honey",
       "items": [
         [
           "chicken",
@@ -1790,24 +1840,72 @@
         ],
         [
           "bread",
-          3
+          1.5
         ],
         [
           "honey",
-          0.75
+          2
+        ],
+        [
+          "oil",
+          0.5
         ]
       ],
-      "why": "A chicken sandwich weighs about half as much as a chicken-and-rice bowl with the same calories."
+      "why": "White bread, chicken and honey: low fiber, little food weight, the same calories."
     },
-    "wl3": {
-      "name": "Tuna bagel & a boiled egg",
+    "wl2": {
+      "name": "Turkey, string cheese & honey toast",
       "items": [
         [
-          "tuna",
+          "turkey",
+          2
+        ],
+        [
+          "cheese",
           1
         ],
         [
-          "bagel",
+          "bread",
+          1.5
+        ],
+        [
+          "honey",
+          2
+        ]
+      ],
+      "why": "Deli turkey and string cheese are light protein. Salt stays normal; you don’t cut it."
+    },
+    "wl3": {
+      "name": "Tuna with rice cakes & maple syrup",
+      "items": [
+        [
+          "tuna",
+          2
+        ],
+        [
+          "ricecake",
+          3
+        ],
+        [
+          "maple",
+          2.5
+        ],
+        [
+          "oil",
+          1
+        ]
+      ],
+      "why": "Rice cakes and maple syrup are low-fiber carbs that weigh almost nothing."
+    },
+    "wp1": {
+      "name": "Crisp rice, honey & an egg",
+      "items": [
+        [
+          "krispies",
+          1
+        ],
+        [
+          "honey",
           1
         ],
         [
@@ -1815,110 +1913,96 @@
           1
         ]
       ],
-      "why": "Protein and carbs in a small, low-fiber package."
+      "why": "Fast, low-fiber carbs before practice, light in your stomach."
     },
-    "wp1": {
-      "name": "Half bagel, jam & pretzels",
+    "wp2": {
+      "name": "Rice cakes with honey & turkey",
       "items": [
         [
-          "bagel",
+          "ricecake",
+          2
+        ],
+        [
+          "honey",
+          2
+        ],
+        [
+          "turkey",
           0.5
+        ]
+      ],
+      "why": "Rice cakes and honey digest fast and leave almost nothing in your gut."
+    },
+    "wp3": {
+      "name": "Honey toast & half a string cheese",
+      "items": [
+        [
+          "bread",
+          1
+        ],
+        [
+          "honey",
+          2
+        ],
+        [
+          "cheese",
+          0.5
+        ]
+      ],
+      "why": "White toast with honey: quick carbs, very little fiber."
+    },
+    "wq1": {
+      "name": "Whey shake & honey",
+      "items": [
+        [
+          "whey",
+          1
+        ],
+        [
+          "honey",
+          1.25
+        ]
+      ],
+      "why": "Protein for repair and a little sugar to start refilling. Mix the whey in water; drink normally."
+    },
+    "wq2": {
+      "name": "Chicken & a rice cake with honey",
+      "items": [
+        [
+          "chicken",
+          0.75
+        ],
+        [
+          "ricecake",
+          1
+        ],
+        [
+          "honey",
+          1
+        ]
+      ],
+      "why": "Lean protein and low-fiber carbs, light on the scale."
+    },
+    "wq3": {
+      "name": "Tuna, rice cakes & jam",
+      "items": [
+        [
+          "tuna",
+          1.5
+        ],
+        [
+          "ricecake",
+          1.5
         ],
         [
           "jam",
           1
-        ],
-        [
-          "pretzel",
-          0.5
         ]
       ],
-      "why": "Fast, dry carbs that weigh very little and digest well before practice."
-    },
-    "wp2": {
-      "name": "Pretzels & rice cakes with honey",
-      "items": [
-        [
-          "pretzel",
-          1
-        ],
-        [
-          "ricecake",
-          2
-        ],
-        [
-          "honey",
-          0.5
-        ]
-      ],
-      "why": "Almost pure carbs, about 60 g of food for 200+ calories."
-    },
-    "wp3": {
-      "name": "White toast, honey & a little PB",
-      "items": [
-        [
-          "bread",
-          2
-        ],
-        [
-          "honey",
-          1
-        ],
-        [
-          "pb",
-          0.25
-        ]
-      ],
-      "why": "Light, simple carbs with a touch of fat."
-    },
-    "wq1": {
-      "name": "Whey shake & rice cakes with honey",
-      "items": [
-        [
-          "whey",
-          1
-        ],
-        [
-          "ricecake",
-          2
-        ],
-        [
-          "honey",
-          0.5
-        ]
-      ],
-      "why": "The lightest way to get protein after practice. Mix the whey with water; it counts toward your normal water, not less."
-    },
-    "wq2": {
-      "name": "Chicken & pretzels",
-      "items": [
-        [
-          "chicken",
-          0.75
-        ],
-        [
-          "pretzel",
-          1
-        ]
-      ],
-      "why": "Lean protein and dry carbs, no heavy sides."
-    },
-    "wq3": {
-      "name": "Turkey on half a bagel",
-      "items": [
-        [
-          "turkey",
-          2
-        ],
-        [
-          "bagel",
-          0.5
-        ]
-      ],
-      "why": "A small sandwich: protein for repair, carbs to refill."
+      "why": "A tuna pouch and a couple of rice cakes with jam: protein, quick carbs, almost no fiber."
     },
     "wd1": {
-      "name": "Chicken on white toast",
+      "name": "Chicken on honey toast",
       "items": [
         [
           "chicken",
@@ -1926,97 +2010,61 @@
         ],
         [
           "bread",
-          2
+          1
+        ],
+        [
+          "honey",
+          0.75
         ],
         [
           "oil",
           1.5
         ]
       ],
-      "why": "Same protein as a chicken-and-rice plate at about half the food weight. Cook the chicken in the oil."
+      "why": "Lean chicken, one slice of white toast and honey keeps fiber and food weight low."
     },
     "wd2": {
-      "name": "Tuna & egg on half a bagel",
+      "name": "Ground beef with rice cakes & honey",
       "items": [
         [
-          "tuna",
-          1
+          "beef",
+          1.25
         ],
         [
-          "bagel",
-          0.5
-        ],
-        [
-          "egg",
-          1
-        ],
-        [
-          "oil",
-          1
-        ]
-      ],
-      "why": "Small and filling. Low fiber and light on the scale by morning."
-    },
-    "wd3": {
-      "name": "Turkey & egg English muffin",
-      "items": [
-        [
-          "muffin",
-          1
-        ],
-        [
-          "turkey",
+          "ricecake",
           2
         ],
         [
-          "egg",
-          1
+          "honey",
+          0.75
         ],
         [
-          "pb",
+          "oil",
           0.5
         ]
       ],
-      "why": "A light dinner that still hits protein. Eat it at least 3 hours before bed."
+      "why": "Ground beef is on the low-fiber list. Rice cakes and honey are light carbs."
+    },
+    "wd3": {
+      "name": "Salmon, a little white rice & honey",
+      "items": [
+        [
+          "salmon",
+          1
+        ],
+        [
+          "rice",
+          0.5
+        ],
+        [
+          "honey",
+          0.25
+        ]
+      ],
+      "why": "Salmon and half a cup of white rice: low fiber, and a small portion keeps the food weight down."
     },
     "we1": {
-      "name": "Rice cake, PB & a small whey shake",
-      "items": [
-        [
-          "ricecake",
-          1
-        ],
-        [
-          "pb",
-          0.5
-        ],
-        [
-          "whey",
-          0.33
-        ]
-      ],
-      "why": "A tiny snack by weight that still gives slow protein for the night."
-    },
-    "we2": {
-      "name": "Turkey roll-ups & pretzels",
-      "items": [
-        [
-          "turkey",
-          1
-        ],
-        [
-          "pretzel",
-          0.33
-        ],
-        [
-          "pb",
-          0.5
-        ]
-      ],
-      "why": "A small, salty snack. Normal salt is fine."
-    },
-    "we3": {
-      "name": "Boiled egg & a rice cake with honey",
+      "name": "Egg & a rice cake with honey",
       "items": [
         [
           "egg",
@@ -2031,7 +2079,39 @@
           0.25
         ]
       ],
-      "why": "Light and easy to digest overnight."
+      "why": "A small, light snack with almost no fiber."
+    },
+    "we2": {
+      "name": "String cheese & a rice cake",
+      "items": [
+        [
+          "cheese",
+          1
+        ],
+        [
+          "ricecake",
+          1
+        ]
+      ],
+      "why": "Light protein and a bit of carbs."
+    },
+    "we3": {
+      "name": "Turkey, half a string cheese & honey",
+      "items": [
+        [
+          "turkey",
+          1
+        ],
+        [
+          "cheese",
+          0.5
+        ],
+        [
+          "honey",
+          0.5
+        ]
+      ],
+      "why": "Light protein with a little honey, nearly no fiber."
     }
   },
   "days": [

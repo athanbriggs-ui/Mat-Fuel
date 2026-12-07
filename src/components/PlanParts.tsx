@@ -1,6 +1,7 @@
 import type { Macros, ShownOption } from '../types';
 import type { Band, CarbTiming, Status } from '../lib/calc';
-import { band, bandText, fmt, lightestFirst, proteinBand, status } from '../lib/calc';
+import { band, bandText, fmt, lightestFirst, lowestFiberFirst, proteinBand, status } from '../lib/calc';
+import { LEAD_UP_DAYS } from '../config';
 import { RANGES } from '../config';
 import type { ScaledSlot } from '../lib/scale';
 import type { Targets } from '../lib/profile';
@@ -135,7 +136,7 @@ export function MealSection({ dayId, slot, options: given, selected, ate, canEat
 }) {
   const t = slot.target, m = slot.mult;
   const headId = `meal-${dayId}-${slot.id}`;
-  const options = slot.light ? lightestFirst(given) : given;
+  const options = slot.light ? lightestFirst(given) : LEAD_UP_DAYS.includes(dayId) ? lowestFiberFirst(given) : given;
   return (
     <section className="meal" aria-labelledby={headId}>
       <div className="meal-head">

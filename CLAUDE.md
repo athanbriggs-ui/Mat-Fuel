@@ -17,6 +17,11 @@ break it, and whenever one of them fails or is turned off, the app falls back to
 - Only change SPEC.md's numbers or Appendix A when the user asks for that change, and update SPEC.md with it.
 - The one user-requested change so far: on T–1 (the day before weigh-ins) the slots use the light-on-the-scale options
   (`wb*`, `wl*`, `wp*`, `wq*`, `wd*`, `we*`) with the same targets, in place of SPEC.md's lb/ll options.
+- Also applied from Wrestling Nutrition's two PDFs (the user supplied them): under 5 g fiber a day on T–3, T–2, T–1
+  (`LEAD_UP_FIBER`; T–1 options rebuilt from the guide's low-fiber food list), the post-weigh-in refuel card
+  (`src/lib/refuel.ts`: water + salt first, 1 g carbs a minute, protein only for 4+ hour waits), and the protein/fat
+  ranges as hints. Deliberately NOT applied: the guide's "lower salt 25–75%" at 48/24 hours and potassium pills; the
+  user's rule is to keep salt normal.
 
 ## Other standing rules
 - No personal details, no analytics, no accounts. Secrets live in Cloudflare, never in the repo or chat.

@@ -174,7 +174,7 @@ export function PaceNote({ draft, base }: { draft: WeightDraft; base: Profile })
       <div className="pace notice bad">
         <b>−{lb(pc.diff)} in {when} is too fast</b>
         <span>That's {lb(pc.lbPerWeek)} a week ({pctTxt}), more than the {RULES.safeLossPct}%-a-week limit school weight plans allow. Losing it that fast would take dehydrating or starving, and this plan never does that.
-          {t.pace.planDate ? ` Eating to this plan, you'd get there around ${prettyDate(t.pace.planDate)}.` : ''} Talk to your coach about the right class.</span>
+          {t.pace.planDate ? ` Eating to this plan, you'd get there around ${prettyDate(t.pace.planDate)}.` : ''} If there isn’t enough time, go up a weight class; talk to your coach about the right one.</span>
       </div>
     );
   }

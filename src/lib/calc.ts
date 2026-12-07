@@ -129,6 +129,9 @@ export const gramsPer100 = (o: { grams?: number; macros: { kcal: number } }) =>
 /** Before weigh-in: meals that weigh the least for their calories first (ones with no weight known go last). */
 export const lightestFirst = <T extends { grams?: number; macros: { kcal: number } }>(options: T[]) =>
   options.map((o, i) => [o, i] as const).sort((a, b) => gramsPer100(a[0]) - gramsPer100(b[0]) || a[1] - b[1]).map(([o]) => o);
+/** The 72 hours before weigh-in: lowest-fiber meals first (ones with no fiber known go last). */
+export const lowestFiberFirst = <T extends { fiber?: number }>(options: T[]) =>
+  options.map((o, i) => [o, i] as const).sort((a, b) => (a[0].fiber ?? Infinity) - (b[0].fiber ?? Infinity) || a[1] - b[1]).map(([o]) => o);
 export const itemsGrams = (items: [string, number][], foods: Record<string, Food>) =>
   items.reduce((s, [id, q]) => s + (foods[id] ? gramsOf(foods[id], q) : 0), 0);
 

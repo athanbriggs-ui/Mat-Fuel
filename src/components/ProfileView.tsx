@@ -4,7 +4,7 @@ import type { Profile } from '../types';
 import type { Theme } from '../state';
 import { clampSplit, computeTargets } from '../lib/profile';
 import { fmt } from '../lib/calc';
-import { RANGES, RULES } from '../config';
+import { MACRO_RANGES, RANGES, RULES } from '../config';
 import { AiBox, AvoidField, FavoritePicker, GoalPicker, TasteSeg, WeightFields, weightDraft, weightErrors, type WeightDraft } from './Pickers';
 import { Left } from './Icons';
 import { LeniencyField } from './Leniency';
@@ -58,11 +58,20 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
   const [resetArmed, setResetArmed] = useState(false);
   const back = () => { if (!dirty || leaveArmed) onBack(); else setLeaveArmed(true); };
   const save = () => { if (!errors.length) { onSave(draft); onBack(); } };
+  // A Wrestler's Guide to Making Weight: protein 0.7–1 g and fat 0.3–0.5 g per lb of body weight
+  const rangeHint = (k: NumKey) => {
+    const r = k === 'P' ? MACRO_RANGES.protein : k === 'F' ? MACRO_RANGES.fat : null;
+    const n = Number(nums[k].trim()), lb = draft.weight;
+    if (!r || !nums[k].trim() || !(lb > 0)) return '';
+    const lo = Math.round(r[0] * lb), hi = Math.round(r[1] * lb);
+    return n < lo || n > hi ? `The usual range for a wrestler your weight is ${lo}–${hi} g (${r[0]}–${r[1]} g per lb).` : '';
+  };
   const numField = (k: NumKey, label: string, unit: string, auto: number) => (
     <div className="field">
       <label htmlFor={`n-${k}`}>{label}</label>
       <div className="unit"><input id={`n-${k}`} type="number" inputMode="numeric" placeholder={`${auto} (auto)`} value={nums[k]} onChange={setNum(k)} /><em>{unit}</em></div>
       {numErr(k) && <span className="hint" style={{ color: 'var(--warn)' }}>{numErr(k)}</span>}
+      {!numErr(k) && rangeHint(k) && <span className="hint">{rangeHint(k)}</span>}
     </div>
   );
 

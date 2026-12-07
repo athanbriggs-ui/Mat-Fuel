@@ -102,3 +102,17 @@ describe('light on the scale', () => {
     }
   });
 });
+
+describe('the 3 days before weigh-in: under 5 g of fiber (Wrestling Nutrition guide)', () => {
+  it('the day before weigh-in stays at or under 5 g even with the highest-fiber picks', async () => {
+    const { plan } = await import('../data/plan');
+    const { itemsExtras } = await import('./calc');
+    const d = plan.days.find(x => x.id === 't1')!;
+    const most = d.slots.reduce((a, s) => a + Math.max(...s.options.map(o => itemsExtras(plan.options[o].items, plan.foods).fiber)) * s.mult, 0);
+    expect(most).toBeLessThanOrEqual(5);
+  });
+  it('lists the lowest-fiber meals first', async () => {
+    const { lowestFiberFirst } = await import('./calc');
+    expect(lowestFiberFirst([{ n: 'a', fiber: 3 }, { n: 'b' }, { n: 'c', fiber: 0.5 }]).map(x => x.n)).toEqual(['c', 'a', 'b']);
+  });
+});

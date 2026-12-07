@@ -109,7 +109,7 @@ interface DayType {
 ## 6. Content and safety rules (do not weaken)
 
 - Keep the "no dehydration" message. The app must **not** add or suggest fluid restriction, saunas/sweat suits, laxatives/diuretics, fasting, or calories below the plan. T–3 to T–1 weight change comes from swapping to low-fiber foods, not from dehydrating. The T–3/T–2/T–1 "why" text says a realistic total is about 2–3 lb (an estimate); keep that wording.
-- Footer text (verbatim): "Built from the public captions on the wrestlingnutrition Instagram account (last 30 days). His comment-gated PDFs (food lists, lift split, refuel guide) were not available, so the foods here are my examples of the same ideas, not his lists. Food values are standard approximations (about ±10%). This is not medical advice. If you feel dizzy, weak or sick, eat and drink and tell your coach or a parent."
+- Footer text (verbatim): "Built from the public captions on the wrestlingnutrition Instagram account, plus his Post Weigh-In Refuel guide and A Wrestler’s Guide to Making Weight. His lift split wasn’t available, and most meals here are my examples of the same ideas. Food values are standard approximations (about ±10%). This is not medical advice. If you feel dizzy, weak or sick, eat and drink and tell your coach or a parent."
 - Do not put the user's name or any personal details in the app, code, or repo. No analytics, no accounts, no network calls at runtime.
 
 ## 7. Tech stack
