@@ -7,7 +7,7 @@ import { planDay } from './dayplan';
 import { computeTargets } from './profile';
 import { fetchBox, foodsFor, linkAvailable } from './munchmark';
 
-const EVERY = 3 * 60e3;
+const EVERY = 20e3;   // while the app is open and on screen
 
 export function useMunchSync(s: AppState, dispatch: (a: Action) => void, today: string) {
   const [err, setErr] = useState('');
