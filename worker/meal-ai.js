@@ -26,7 +26,7 @@
 //
 // The same file runs the local dev server (`npm run dev` with GEMINI_API_KEY in .env.local).
 
-const VERSION = 'v1.3';
+const VERSION = 'v1.4';
 const DEFAULT_MODEL = 'gemini-flash-latest';
 const MODELS = new Set(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite',
   'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']);
@@ -763,8 +763,9 @@ export default {
     if (ai && !env.GEMINI_KEY) return json(503, {error: 'The team server has no Gemini key yet.'}, h);
 
     // AI calls cost Gemini requests; sharing and coach calls are cheap but still capped (wrong coach codes count too)
-    const bucket = ai ? 'ai' : path.startsWith('/coach') ? 'coach' : path === '/food' || path === '/search' ? 'food' : 'log';
-    const limit = {ai: Number(env.HOURLY_LIMIT) || 60, coach: 30, food: 300, log: 600}[bucket];
+    // the Munchmark link checks every 20 seconds while MatFuel is open, so it gets its own, bigger allowance
+    const bucket = ai ? 'ai' : path.startsWith('/coach') ? 'coach' : path === '/food' || path === '/search' ? 'food' : path.startsWith('/link/') ? 'link' : 'log';
+    const limit = {ai: Number(env.HOURLY_LIMIT) || 60, coach: 30, food: 300, log: 600, link: 5000}[bucket];
     if (rateLimited(req, env, bucket, limit))
       return json(429, {error: 'Too many requests from this connection. Try again later.'}, h);
 
