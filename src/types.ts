@@ -53,8 +53,6 @@ export interface Profile {
   goalWeight: number;   // lb
   goalDate: string;     // yyyy-mm-dd
   custom: { kcal?: number; P?: number; C?: number; F?: number; waterOz?: number };
-  /** Macros set as a % of calories instead of grams (a gram number in custom wins). */
-  customPct?: { P?: number; C?: number; F?: number };
   carbSplit: number;    // % of carbs before practice on training days
   ai: { on: boolean; adult: boolean; code: string };
   leniency: { level: 0 | 1 | 2; day: number; since?: string };   // flex day size, the usual flex weekday (0 = Sunday), the day it was turned on

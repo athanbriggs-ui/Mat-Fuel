@@ -16,10 +16,9 @@ export const BASE = {
 /** How targets are worked out from a teammate's weight (lib/profile.ts). */
 export const RULES = {
   maintenancePerLb: 17,   // in-season wrestler, rough estimate (calories per lb of body weight)
-  // SPEC.md's split of calories (128 P / 207 C / 40 F at 1,700): protein ~30%, fat ~21%, carbs the rest (~49%).
-  // These are shares, so the grams follow whatever the calories are; each can be set as grams or % instead.
-  proteinShare: 512 / 1700,
-  fatShare: 360 / 1700,
+  // Protein and fat follow body weight (SPEC.md: 128 g protein and 40 g fat at 128 lb); carbs fill the calories.
+  proteinPerLb: 1,          // g protein per lb of current weight
+  fatPerLb: 40 / 128,       // g fat per lb of current weight (≈0.31)
   waterPerLb: 0.6,        // oz per lb, rounded down to 4 oz steps (76 oz at 128 lb)
   maxDeficit: 500,        // kcal/day: about 1 lb a week, never faster
   maxSurplus: 300,        // kcal/day when gaining

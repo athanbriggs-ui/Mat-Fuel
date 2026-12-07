@@ -17,12 +17,11 @@ const REF = reference(plan);
 const specTargets = { P: BASE.P, C: BASE.C, F: BASE.F, split: BASE.carbSplit };
 
 describe('SPEC.md is the fallback', () => {
-  it('section 2 macros are shares of calories: protein, fat and carbs keep SPEC.md\'s percentages at any calorie level', () => {
-    const row = spec.match(/\| Protein \/ Carbs \/ Fat \| (\d+) g \/ (\d+) g \/ (\d+) g \|/)!;
-    const [P, C, F] = row.slice(1).map(Number), kcal = Number(spec.match(/\| Calories \| ([\d,]+) \|/)![1].replace(',', ''));
-    expect(RULES.proteinShare).toBeCloseTo((P * 4) / kcal, 6);
-    expect(RULES.fatShare).toBeCloseTo((F * 9) / kcal, 6);
-    expect(1 - RULES.proteinShare - RULES.fatShare).toBeCloseTo((C * 4) / kcal, 2);
+  it('section 2 macros: protein and fat per lb of body weight come from SPEC.md, carbs fill the calories', () => {
+    const [P, , F] = spec.match(/\| Protein \/ Carbs \/ Fat \| (\d+) g \/ (\d+) g \/ (\d+) g \|/)!.slice(1).map(Number);
+    const lb = Number(spec.match(/\| Current weight \| (\d+) lb \|/)![1]);
+    expect(RULES.proteinPerLb).toBeCloseTo(P / lb, 6);
+    expect(RULES.fatPerLb).toBeCloseTo(F / lb, 6);
   });
   it('section 2 defaults: an empty profile at 128 lb aiming for 122–124 lb gets 1,700 kcal, 128 P / 207 C / 40 F, 76 oz, 70:30', () => {
     const t = computeTargets({ ...emptyProfile(), weight: 128, goalWeight: 123 }, new Date('2026-12-07T12:00:00'));

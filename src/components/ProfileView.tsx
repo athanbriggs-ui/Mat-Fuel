@@ -15,11 +15,6 @@ import { shareAvailable } from '../lib/share';
 type NumKey = 'kcal' | 'P' | 'C' | 'F' | 'waterOz';
 const LIMITS: Record<NumKey, [number, number]> = { kcal: [RULES.kcalFloor, 6000], P: [40, 300], C: [50, 800], F: [20, 200], waterOz: [32, 250] };
 const toStr = (n: number | undefined) => (n == null ? '' : String(n));
-type Macro = 'P' | 'C' | 'F';
-const MACROS: Macro[] = ['P', 'C', 'F'];
-const PCT_LIMITS: Record<Macro, [number, number]> = { P: [10, 50], C: [10, 75], F: [10, 50] };
-const per = (k: Macro) => (k === 'F' ? 9 : 4);
-const shareOf = (k: Macro, g: number, kcal: number) => (kcal > 0 ? Math.round((g * per(k) * 100) / kcal) : 0);
 
 export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOver, shareStatus, focus }: {
   profile: Profile; onSave: (p: Profile) => void; onBack: () => void; theme: Theme; onTheme: (t: Theme) => void; onStartOver: () => void;
@@ -32,44 +27,28 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
   const [p, setP] = useState<Profile>(profile);
   const [w, setW] = useState<WeightDraft>(weightDraft(profile));
   const [nums, setNums] = useState<Record<NumKey, string>>({
-    kcal: toStr(profile.custom.kcal), waterOz: toStr(profile.custom.waterOz),
-    P: toStr(profile.custom.P ?? profile.customPct?.P), C: toStr(profile.custom.C ?? profile.customPct?.C), F: toStr(profile.custom.F ?? profile.customPct?.F),
-  });
-  // each macro can be typed as grams or as a % of calories
-  const [units, setUnits] = useState<Record<Macro, 'g' | '%'>>(() => {
-    const u = (k: Macro) => (profile.custom[k] == null && profile.customPct?.[k] != null ? '%' : 'g');
-    return { P: u('P'), C: u('C'), F: u('F') };
+    kcal: toStr(profile.custom.kcal), P: toStr(profile.custom.P), C: toStr(profile.custom.C), F: toStr(profile.custom.F), waterOz: toStr(profile.custom.waterOz),
   });
   const [split, setSplit] = useState(profile.carbSplit);
 
   const numErr = (k: NumKey) => {
     const s = nums[k].trim();
     if (!s) return '';
-    const n = Number(s), [lo, hi] = k !== 'kcal' && k !== 'waterOz' && units[k] === '%' ? PCT_LIMITS[k] : LIMITS[k];
+    const n = Number(s), [lo, hi] = LIMITS[k];
     return Number.isFinite(n) && n >= lo && n <= hi ? '' : `Use ${lo}–${hi}, or leave it empty for auto.`;
   };
   const wErr = weightErrors(w);
-  const pcts = MACROS.filter(k => units[k] === '%' && nums[k].trim() && !numErr(k)).map(k => Number(nums[k]));
-  const pctSum = pcts.reduce((a, b) => a + b, 0);
-  const pctErr = pcts.length === 3 && Math.abs(pctSum - 100) > 1 ? `Your percentages add up to ${pctSum}%. Make them add up to 100%, or leave one empty to fill the rest.`
-    : pcts.length < 3 && pctSum > 90 ? `Your percentages already add up to ${pctSum}%, which leaves too little for the rest.` : '';
-  const errors = [...wErr, ...(['kcal', 'P', 'C', 'F', 'waterOz'] as NumKey[]).map(numErr).filter(Boolean), ...(pctErr ? [pctErr] : []),
+  const errors = [...wErr, ...(['kcal', 'P', 'C', 'F', 'waterOz'] as NumKey[]).map(numErr).filter(Boolean),
     ...(p.share.on && !p.share.name.trim() ? ['Add your name for your coach, or stop sharing.'] : [])];
 
   const draft = useMemo((): Profile => {
     const custom: Profile['custom'] = {};
-    const customPct: NonNullable<Profile['customPct']> = {};
-    (Object.keys(nums) as NumKey[]).forEach(k => {
-      const s = nums[k].trim();
-      if (!s || numErr(k)) return;
-      if (k !== 'kcal' && k !== 'waterOz' && units[k] === '%') { if (!pctErr) customPct[k] = Math.round(Number(s)); }
-      else custom[k] = Math.round(Number(s));
-    });
+    (Object.keys(nums) as NumKey[]).forEach(k => { const s = nums[k].trim(); if (s && !numErr(k)) custom[k] = Math.round(Number(s)); });
     const ok = !wErr.length;
-    return { ...p, custom, customPct, carbSplit: split, reminders: cleanReminders(p.reminders), share: { ...p.share, name: p.share.name.trim() },
+    return { ...p, custom, carbSplit: split, reminders: cleanReminders(p.reminders), share: { ...p.share, name: p.share.name.trim() },
       weight: ok ? +w.weight : profile.weight, goalWeight: ok ? +w.goalWeight : profile.goalWeight, goalDate: ok ? w.goalDate : profile.goalDate };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p, w, nums, split, units]);
+  }, [p, w, nums, split]);
   const t = computeTargets(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile);
 
@@ -86,31 +65,6 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
       {numErr(k) && <span className="hint" style={{ color: 'var(--warn)' }}>{numErr(k)}</span>}
     </div>
   );
-  // switching g ↔ % converts what's typed, so the number means the same amount
-  const setUnit = (k: Macro, u: 'g' | '%') => {
-    if (units[k] === u) return;
-    const s = nums[k].trim();
-    if (s && !numErr(k)) {
-      const n = Number(s);
-      setNums({ ...nums, [k]: String(u === '%' ? shareOf(k, n, t.kcal) : Math.round((t.kcal * n) / 100 / per(k))) });
-    }
-    setUnits({ ...units, [k]: u });
-  };
-  const macroField = (k: Macro, label: string) => {
-    const auto = units[k] === '%' ? `${shareOf(k, t[k], t.kcal)}%` : `${t.auto[k]}`;
-    return (
-      <div className="field">
-        <label htmlFor={`n-${k}`}>{label}</label>
-        <div className="unit">
-          <input id={`n-${k}`} type="number" inputMode="numeric" placeholder={`${auto} (auto)`} value={nums[k]} onChange={setNum(k)} />
-          <span className="seg mini" role="group" aria-label={`${label} in grams or percent`}>
-            {(['g', '%'] as const).map(u => <button key={u} type="button" aria-pressed={units[k] === u} onClick={() => setUnit(k, u)}>{u}</button>)}
-          </span>
-        </div>
-        {numErr(k) && <span className="hint" style={{ color: 'var(--warn)' }}>{numErr(k)}</span>}
-      </div>
-    );
-  };
 
   return (
     <main className="app no-bar">
@@ -127,14 +81,14 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
 
       <section className="psec" aria-labelledby="ps-targets">
         <h2 className="h" id="ps-targets">Daily targets</h2>
-        <p className="fine">Calories are worked out from your weight: about {fmt(t.maintenance)} to hold steady ({RULES.maintenancePerLb} per lb, a rough estimate for an in-season wrestler). Protein, carbs and fat are shares of those calories, the same as the base plan: about {Math.round(RULES.proteinShare * 100)}% protein, {100 - Math.round(RULES.proteinShare * 100) - Math.round(RULES.fatShare * 100)}% carbs, {Math.round(RULES.fatShare * 100)}% fat, so they move when your calories do. Leave a box empty to use the auto number, or type your own as grams (g) or a percent (%) if your coach or a dietitian gave you one.</p>
+        <p className="fine">Worked out from your weight: about {fmt(t.maintenance)} calories to hold steady ({RULES.maintenancePerLb} per lb, a rough estimate for an in-season wrestler), protein at 1 g and fat at about 0.3 g per lb of body weight, and carbs fill the rest of your calories. Change the calories and only the carbs move. Leave a box empty to use the auto number; fill it in if your coach or a dietitian gave you yours.</p>
         <div className="grid2">
           {numField('kcal', 'Calories', 'kcal', t.auto.kcal)}
-          {macroField('P', 'Protein')}
-          {macroField('C', 'Carbs')}
-          {macroField('F', 'Fat')}
+          {numField('P', 'Protein', 'g', t.auto.P)}
+          {numField('C', 'Carbs', 'g', t.auto.C)}
+          {numField('F', 'Fat', 'g', t.auto.F)}
         </div>
-        <p className="mathline tnum">{t.P}×4 + {t.C}×4 + {t.F}×9 = <b>{fmt(t.kcal)} kcal</b> · {shareOf('P', t.P, t.kcal)}% / {shareOf('C', t.C, t.kcal)}% / {shareOf('F', t.F, t.kcal)}%{t.filled === 'C' ? ' (carbs set to fit your calories)' : t.filled === 'F' ? ' (fat set to fit your calories)' : ''}</p>
+        <p className="mathline tnum">{t.P}×4 + {t.C}×4 + {t.F}×9 = <b>{fmt(t.kcal)} kcal</b>{t.filled === 'C' ? ' (carbs set to fit your calories)' : t.filled === 'F' ? ' (fat set to fit your calories)' : ''}</p>
         <p className="fine">The plan never goes under {fmt(t.floor)} calories for you.</p>
       </section>
 
