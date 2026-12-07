@@ -119,5 +119,5 @@ export interface LoggedFood {
   P: number; C: number; F: number; kcal: number;
   fiber?: number; Na?: number;
   brand?: string;
-  src: 'food' | 'usda' | 'off' | 'pantry' | 'mine' | 'quick' | 'ai';
+  src: 'food' | 'usda' | 'off' | 'pantry' | 'mine' | 'quick' | 'ai' | 'munchmark';   // munchmark: logged in Munchmark and brought over by the link
 }

@@ -15,7 +15,7 @@ ALLOWED_ORIGINS = ""
 HOURLY_LIMIT = "60"
 # GEMINI_MODEL = "gemini-flash-latest"
 
-# Coach view: a D1 database for shared logs. Create it with `npx wrangler d1 create matfuel-logs`,
+# Coach view and Munchmark link: a D1 database for shared logs and Munchmark mailboxes. Create it with `npx wrangler d1 create matfuel-logs`,
 # then uncomment these lines and paste the database_id it prints.
 # [[d1_databases]]
 # binding = "DB"

@@ -3,6 +3,9 @@ export interface LogStore {
   put(row: LogRow): Promise<boolean>;
   remove(id: string): Promise<void>;
   all(): Promise<LogRow[]>;
+  linkPut(id: string, data: string): Promise<string | null>;
+  linkGet(id: string): Promise<{ updated: string; data: string } | null>;
+  linkRemove(id: string): Promise<void>;
 }
 declare const worker: {
   fetch(req: Request, env: Record<string, unknown>, ctx?: unknown, fetcher?: typeof fetch): Promise<Response>;
@@ -22,3 +25,5 @@ export function readPantry(b: unknown): { text: string; images: { mime: string; 
 export function pantryPrompt(q: { text: string; images: unknown[] }): string;
 export function cleanPantry(answer: unknown): { name: string; category: string; amount?: string }[];
 export function usdaFood(f: unknown, detail?: unknown): { name: string; brand: string; upc: string; fdcId: number; serving: string; label?: { P: number; C: number; F: number; kcal: number } };
+export function linkCode(v: unknown): string;
+export function readLink(b: unknown): { code: string; data: string } | { error: string };

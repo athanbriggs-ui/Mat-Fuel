@@ -118,7 +118,7 @@ describe('pantry in the app state', () => {
   const base = (only: boolean): AppState => ({
     v: 1, profile: { ...emptyProfile(), pantry: { only } }, days: { '2026-12-05': { shown: { din: ['lib:d2'] }, sel: { din: 'lib:d2' }, off: {}, water: 0, eaten: {}, aiSeeded: true } as never },
     ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '',
-    sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true,
+    sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true, munch: null,
   });
   it('with "only" on, a pantry change shows fresh options (picks stay)', () => {
     const s = reducer(base(true), { type: 'pantryAdd', items: [item('rice')] });

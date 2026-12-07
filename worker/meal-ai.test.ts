@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readRequest, readSync, usdaFood, offFood } from './meal-ai.js';
+import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readLink, readRequest, readSync, usdaFood, offFood } from './meal-ai.js';
 
 const body = (o: object = {}) => ({
   code: 'MATS',
@@ -445,5 +445,37 @@ describe('food search by name (USDA, then Open Food Facts)', () => {
     expect((await r.json()).foods[0]).toMatchObject({ name: 'Banana bread', source: 'Open Food Facts' });
     const down = vi.fn(async () => new Response('', { status: 500 }));
     expect((await worker.fetch(post('/search', { q: 'zzz nothing' }), env, undefined, down as unknown as typeof fetch)).status).toBe(502);
+  });
+});
+
+describe('Munchmark link', () => {
+  const CODE = 'ABCDEFGHJKMNPQRSTUVW';
+  const box = () => ({ TEAM_CODE: 'mats', ALLOWED_ORIGINS: 'https://team.example', STORE: memoryStore() });
+  const day = { foods: [{ id: 'e1', name: 'Eggs', meal: 'breakfast', min: 450, kcal: 210, P: 18, C: 2, F: 14, Na: 300 }], water: 24, weight: 131.4 };
+  it('checks the code and cleans what Munchmark sends', () => {
+    expect(readLink({ link: 'short', days: {} })).toEqual({ error: expect.any(String) });
+    const r = readLink({ link: 'abcde-fghjk-mnpqr-stuvw', days: { '2026-12-07': { foods: [{ id: 'x', name: 'Pizza', meal: 'brunch', kcal: 99999, P: -4, C: 30, F: 10 }] }, nope: {} } }) as { code: string; data: string };
+    expect(r.code).toBe(CODE);
+    const d = JSON.parse(r.data).days;
+    expect(Object.keys(d)).toEqual(['2026-12-07']);
+    expect(d['2026-12-07'].foods[0]).toMatchObject({ meal: 'snack', kcal: 10000, P: 0 });
+  });
+  it('Munchmark puts, MatFuel gets, without the team code, from munchmarkai.app', async () => {
+    const env = box();
+    const put = await worker.fetch(post('/link/put', { link: CODE, days: { '2026-12-07': day } }, 'https://munchmarkai.app'), env);
+    expect(put.status).toBe(200);
+    const got = await (await worker.fetch(post('/link/get', { link: CODE }), env)).json();
+    expect(got.at).toEqual(expect.any(String));
+    expect(got.days['2026-12-07']).toMatchObject({ water: 24, weight: 131.4, foods: [{ name: 'Eggs', meal: 'breakfast', min: 450 }] });
+    // another code sees nothing; forget empties it
+    expect((await (await worker.fetch(post('/link/get', { link: 'ZZZZZZZZZZZZZZZZZZZZ' }), env)).json()).at).toBeNull();
+    await worker.fetch(post('/link/forget', { link: CODE }), env);
+    expect((await (await worker.fetch(post('/link/get', { link: CODE }), env)).json()).at).toBeNull();
+  });
+  it('other sites still can’t use the other routes', async () => {
+    const r = await worker.fetch(post('/sync', { code: 'mats' }, 'https://munchmarkai.app'), box());
+    expect(r.status).toBe(403);
+    const o = await worker.fetch(post('/link/get', { link: CODE }, 'https://evil.example'), box());
+    expect(o.status).toBe(403);
   });
 });
