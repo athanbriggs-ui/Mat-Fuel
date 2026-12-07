@@ -94,6 +94,7 @@ export interface ShownOption {
   fiber?: number;              // grams, when known
   Na?: number;                 // mg of sodium, when known
   detail?: Detail[];           // per ingredient, for the details dropdown
+  estimated?: number;          // fiber and sodium were counted from the food list; this many lines weren't on it
 }
 
 /** A Gemini option (through the team server), or a teammate's own meal (key 'my:…'). */

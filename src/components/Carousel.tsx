@@ -56,12 +56,12 @@ function OptionCard({ o, on, ate, canEat, onPlan, onAte, seasonId, onSeason }: {
             {o.detail.map((d, i) => (
               <li key={i}>
                 <span className="ni-name">{d.line}{d.brand ? <span className="sub"> · your {d.brand}</span> : null}</span>
-                <span className="ni-nums tnum">{r0(4 * d.P + 4 * d.C + 9 * d.F)} cal · {r1(d.P)}P {r1(d.C)}C {r1(d.F)}F{d.fiber != null ? ` · fiber ${r1(d.fiber)} g` : ''}{d.Na != null ? ` · sodium ${fmt(d.Na)} mg` : ''}</span>
+                <span className="ni-nums tnum">{o.estimated != null ? (d.fiber == null && d.Na == null ? 'not on the food list, so not counted here' : `fiber ${r1(d.fiber ?? 0)} g · sodium ${fmt(d.Na ?? 0)} mg`) : <>{r0(4 * d.P + 4 * d.C + 9 * d.F)} cal · {r1(d.P)}P {r1(d.C)}C {r1(d.F)}F{d.fiber != null ? ` · fiber ${r1(d.fiber)} g` : ''}{d.Na != null ? ` · sodium ${fmt(d.Na)} mg` : ''}</>}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="fine">{o.source === 'library' ? 'Built-in foods use typical US label values, cooked without added salt; your pantry’s labels replace them.' : 'Estimated by Gemini or from what you typed.'} Seasoning adds a little sodium if it has salt or soy sauce.</p>
+        <p className="fine">{o.estimated != null ? `Fiber and sodium counted from the app’s food list${o.estimated ? `; ${o.estimated} item${o.estimated > 1 ? 's' : ''} not on it ${o.estimated > 1 ? 'aren’t' : 'isn’t'} included` : ''}. ` : ''}{o.source === 'library' ? 'Built-in foods use typical US label values, cooked without added salt; your pantry’s labels replace them.' : 'Estimated by Gemini or from what you typed.'} Seasoning adds a little sodium if it has salt or soy sauce.</p>
       </details>
       {onSeason && (
         <span className="season">

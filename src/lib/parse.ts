@@ -86,3 +86,23 @@ export function countMeal(text: string, foods: Plan['foods']) {
   return { P, C, F, lines: parsed.map(p => p.line), unknown,
     ...(unknown.length ? {} : { grams: Math.round(g), ...itemsExtras(counted, foods), detail: itemsDetail(counted, foods).map((d, i) => ({ ...d, line: parsed.filter(p => p.food && p.q)[i].line })) }) };
 }
+
+/**
+ * Fiber and sodium for a meal that came without them (older Gemini ideas, meals saved before these numbers
+ * existed, or an older team server): counted from the food list, line by line. `skipped` lines aren't on it.
+ */
+export function estimateExtras(lines: string[], foods: Plan['foods']) {
+  const parsed = lines.map(l => parseLine(l, foods));
+  const counted = parsed.filter(p => p.food && p.q);
+  const items = counted.map(p => [p.food!, p.q!] as [string, number]);
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return {
+    ...itemsExtras(items, foods),
+    detail: parsed.map(p => {
+      if (!p.food || !p.q) return { line: p.line, P: 0, C: 0, F: 0 };
+      const f = foods[p.food], q = p.q;
+      return { line: p.line, P: r(f.P * q), C: r(f.C * q), F: r(f.F * q), fiber: r(f.fiber * q), Na: Math.round(f.Na * q) };
+    }),
+    skipped: parsed.length - counted.length,
+  };
+}

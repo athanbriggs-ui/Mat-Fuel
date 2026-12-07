@@ -63,3 +63,21 @@ describe('your brands', () => {
     expect(brandFoods(plan, [item({ serving: '5 g', label: { kcal: 900, P: 90, C: 50, F: 30 } })]).used).toEqual({});
   });
 });
+
+describe('meals that came without fiber and sodium', () => {
+  it('Gemini ideas and own meals get them from the food list, so the day still adds up', async () => {
+    const { resolve } = await import('./options');
+    const ai = { 'ai:x': { key: 'ai:x', name: 'Chicken bowl', lines: ['150 g (5.3 oz) cooked chicken breast', '1 cup white rice', '30 g cheddar cheese'], P: 50, C: 45, F: 8, why: '' } };
+    const o = resolve('ai:x', slot, plan, ai)!;
+    expect(o.fiber).toBe(0.6);
+    expect(o.Na).toBeGreaterThan(100);
+    expect(o.estimated).toBe(1);
+    expect(dayExtras([{ id: 'a', mult: 1 }], { a: o }).missing).toBe(0);
+  });
+  it('numbers the server sent are kept', async () => {
+    const { resolve } = await import('./options');
+    const ai = { 'ai:y': { key: 'ai:y', name: 'Toast', lines: ['2 slices bread'], P: 4, C: 26, F: 2, why: '', fiber: 6, Na: 300 } };
+    expect(resolve('ai:y', slot, plan, ai)).toMatchObject({ fiber: 6, Na: 300 });
+    expect(resolve('ai:y', slot, plan, ai)!.estimated).toBeUndefined();
+  });
+});

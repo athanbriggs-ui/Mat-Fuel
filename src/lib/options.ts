@@ -4,6 +4,7 @@ import type { AiOption, Macros3, Plan, ShownOption } from '../types';
 import { ingredientText, itemsDetail, itemsExtras, itemsGrams, kcalOf, optionMacros } from './calc';
 import { rankedPool, type Prefs } from './prefs';
 import { scaleItems, type ScaledSlot } from './scale';
+import { estimateExtras } from './parse';
 
 export const libKey = (id: string) => `lib:${id}`;
 export const isLib = (key: string) => key.startsWith('lib:');
@@ -44,7 +45,14 @@ export function aiShown(a: AiOption, slot?: Pick<ScaledSlot, 'target'>): ShownOp
 
 export function resolve(key: string, slot: ScaledSlot, plan: Plan, ai: Record<string, AiOption>): ShownOption | null {
   if (isLib(key)) return libraryOption(libId(key), slot, plan);
-  return ai[key] ? aiShown(ai[key], slot) : null;
+  return ai[key] ? withExtras(aiShown(ai[key], slot), plan) : null;
+}
+
+/** A Gemini idea or own meal without fiber and sodium gets them from the food list, so they always add up. */
+export function withExtras(o: ShownOption, plan: Plan): ShownOption {
+  if (o.fiber != null && o.Na != null) return o;
+  const e = estimateExtras(o.lines, plan.foods);
+  return { ...o, fiber: o.fiber ?? e.fiber, Na: o.Na ?? e.Na, detail: o.detail ?? e.detail, estimated: e.skipped };
 }
 
 /** The first cards a meal shows: the best built-in fits for this teammate. */
