@@ -17,7 +17,7 @@ const LIMITS: Record<NumKey, [number, number]> = { kcal: [RULES.kcalFloor, 6000]
 const toStr = (n: number | undefined) => (n == null ? '' : String(n));
 
 export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOver, shareStatus, focus }: {
-  profile: Profile; onSave: (p: Profile) => void; onBack: () => void; theme: Theme; onTheme: (t: Theme) => void; onStartOver: () => void;
+  profile: Profile; onSave: (p: Profile, quiet?: boolean) => void; onBack: () => void; theme: Theme; onTheme: (t: Theme) => void; onStartOver: () => void;
   shareStatus: { at?: string; err?: string }; focus?: string;   // the section to open on (its heading's id)
 }) {
   useEffect(() => {
@@ -56,8 +56,19 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
   // two taps instead of confirm(): works in every browser and app frame
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
-  const back = () => { if (!dirty || leaveArmed) onBack(); else setLeaveArmed(true); };
-  const save = () => { if (!errors.length) { onSave(draft); onBack(); } };
+  // every valid change saves itself a moment after you stop typing: no button to find, nothing lost when you go back
+  const [savedAt, setSavedAt] = useState(0);
+  useEffect(() => {
+    if (!dirty || errors.length) return;
+    const id = setTimeout(() => { onSave(draft, true); setSavedAt(Date.now()); }, 500);
+    return () => clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(draft), errors.length]);
+  const back = () => {
+    if (dirty && !errors.length) { onSave(draft, true); onBack(); return; }
+    if (!dirty || leaveArmed) onBack(); else setLeaveArmed(true);
+  };
+  const save = () => { if (!errors.length) { if (dirty) onSave(draft); onBack(); } };
   // A Wrestler's Guide to Making Weight: protein 0.7–1 g and fat 0.3–0.5 g per lb of body weight
   const rangeHint = (k: NumKey) => {
     const r = k === 'P' ? MACRO_RANGES.protein : k === 'F' ? MACRO_RANGES.fat : null;
@@ -81,7 +92,8 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
         <button type="button" className="iconbtn" aria-label="Back to Me" onClick={back}><Left /></button>
         <h1>My plan</h1>
       </div>
-      {leaveArmed && dirty && <p className="notice warn" role="alert">You have changes that aren’t saved. Tap back again to leave without them, or tap Save changes.</p>}
+      {leaveArmed && dirty && <p className="notice warn" role="alert">{errors[0] ?? 'Something isn’t filled in right.'} Fix it to save, or tap back again to leave without that change.</p>}
+      <p className="fine autosave" aria-live="polite">{errors.length && dirty ? <span style={{ color: 'var(--warn)' }}>Not saved yet: {errors[0]}</span> : savedAt ? 'Saved. Your plan is updated.' : 'Changes save as you go.'}</p>
 
       <section className="psec" aria-labelledby="ps-weight">
         <h2 className="h" id="ps-weight">Weight and goal</h2>
@@ -163,7 +175,7 @@ export function ProfileView({ profile, onSave, onBack, theme, onTheme, onStartOv
 
       <div className="ob-actions solo">
         {errors.length > 0 && dirty && <p className="err" role="alert">{errors[0]}</p>}
-        <button type="button" className="btn primary wide" onClick={save} disabled={!dirty || errors.length > 0}>{dirty ? 'Save changes' : 'Saved'}</button>
+        <button type="button" className="btn primary wide" onClick={save} disabled={dirty && errors.length > 0}>Done</button>
       </div>
 
       <section className="psec" aria-labelledby="ps-reset">

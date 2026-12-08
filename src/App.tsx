@@ -293,14 +293,15 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
     screen = (
       <ProfileView key={route.focus ?? ''} focus={route.focus} profile={profile} theme={s.theme} shareStatus={share.status}
         onTheme={theme => dispatch({ type: 'theme', theme })}
-        onSave={p => {
+        onSave={(p, quiet) => {
           dispatch({ type: 'profile', profile: p });
           if (profile.share.on && !p.share.on) {
             // they stopped sharing: delete the log from the team server
             share.reset();
             forgetLog(profile.share.code, s.device).then(() => say('Saved. Your log is deleted from the team server.'),
               e => say(`Saved, but the log couldn’t be deleted yet: ${(e as Error).message}`));
-          } else say(p.share.on && !profile.share.on ? 'Saved. Sharing with your coach is on.' : 'Saved. Your plan is updated.');
+          } else if (p.share.on && !profile.share.on) say('Saved. Sharing with your coach is on.');
+          else if (!quiet) say('Saved. Your plan is updated.');
         }}
         onBack={() => (history.length > 1 ? history.back() : swap('#me'))}
         onStartOver={() => {
