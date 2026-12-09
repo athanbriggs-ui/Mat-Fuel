@@ -4,7 +4,7 @@ import type { Profile, Taste } from '../types';
 import { FAVORITE_CHOICES, splitFavorites } from '../lib/prefs';
 import { GOALS, addDays, computeTargets, isoDate, parseDate, prettyDate } from '../lib/profile';
 import { RULES } from '../config';
-import { aiAvailable, checkCode, serverNeedsCode } from '../lib/ai';
+import { AiError, aiAvailable, checkCode, serverNeedsCode } from '../lib/ai';
 import { eventTitle, niceDate, upcomingWeighIns } from '../lib/schedule';
 import { Check, Sparkle } from './Icons';
 
@@ -198,7 +198,13 @@ export function AiBox({ value, onChange }: { value: Profile['ai']; onChange: (v:
   const turnOn = async () => {
     setState('checking'); setErr('');
     try { await checkCode(value.code); onChange({ ...value, on: true }); setState('idle'); }
-    catch (e) { setState('error'); setErr((e as Error).message); }
+    catch (e) { setState('error'); const x = e as AiError; setErr(`${x.message}${x.detail ? ` Google said: ${x.detail}` : ''}`); }
+  };
+  const [test, setTest] = useState('');
+  const runTest = async () => {
+    setTest('Asking Gemini…');
+    try { await checkCode(value.code); setTest('Gemini answered. AI ideas are working.'); }
+    catch (e) { const x = e as AiError; setTest(`${x.message}${x.detail ? ` Google said: ${x.detail}` : ''}`); }
   };
   return (
     <div className="ai-box">
@@ -207,6 +213,8 @@ export function AiBox({ value, onChange }: { value: Profile['ai']; onChange: (v:
       {value.on ? (
         <>
           <p className="notice good">AI ideas are on. Tap <b>New options</b> on any meal.</p>
+          <button type="button" className="btn ghost" onClick={runTest}>Test Gemini</button>
+          {test && <p className="fine" role="status">{test}</p>}
           <button type="button" className="btn ghost" onClick={() => onChange({ ...value, on: false })}>Turn off AI ideas</button>
         </>
       ) : (

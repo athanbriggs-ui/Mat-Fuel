@@ -317,35 +317,60 @@ export function cleanEstimate(answer, fallbackName){
   return {name, lines, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), ...(G > 0 ? {grams: Math.round(G)} : {}), fiber: r1(Fb), Na: Math.round(Na), detail};
 }
 
+// If the chosen model fails (busy, out of free requests, retired, or Google can't serve the answer format), try the
+// next one: each model has its own free quota. A bad or refused key stops at once.
+const FALLBACKS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+export const modelsToTry = env => [...new Set([MODELS.has(env.GEMINI_MODEL) ? env.GEMINI_MODEL : DEFAULT_MODEL, ...FALLBACKS])].slice(0, 3);
+
 async function callGemini(env, fetcher, system, prompt, schema, temperature, images = []){
-  const model = MODELS.has(env.GEMINI_MODEL) ? env.GEMINI_MODEL : DEFAULT_MODEL;
+  const started = Date.now();
+  let last = null;
+  for (const model of modelsToTry(env)){
+    const left = 48e3 - (Date.now() - started);
+    if (left < 6e3) break;
+    const a = await callModel(env, fetcher, model, system, prompt, schema, temperature, images, Math.min(left, 30e3));
+    if (!a.error || a.stop) return a;
+    last = a;
+  }
+  return last || {status: 504, error: 'Gemini took too long. Try again.'};
+}
+
+async function callModel(env, fetcher, model, system, prompt, schema, temperature, images, timeoutMs){
   const body = {
     systemInstruction: {parts: [{text: system}]},
     contents: [{role: 'user', parts: [...images.map(i => ({inlineData: {mimeType: i.mime, data: i.data}})), {text: prompt}]}],
     generationConfig: {responseMimeType: 'application/json', responseSchema: schema, temperature},
   };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45e3);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let r;
   try {
     r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY}, body: JSON.stringify(body), signal: ctl.signal});
   } catch (e) {
-    return {status: 504, error: 'Gemini took too long. Try again.'};
+    return {status: 504, error: 'Gemini took too long. Try again.', detail: `${model}: no answer`};
   } finally { clearTimeout(timer); }
   let j = null; try { j = await r.json(); } catch {}
   if (!r.ok){
-    const msg = (j && j.error && j.error.message) || '';
-    if (r.status === 429) return {status: 429, error: 'Gemini is busy or out of free requests for now. Try again in a minute.'};
-    if (r.status === 400 && /api key/i.test(msg)) return {status: 502, error: 'The Gemini key on the server isn’t valid.'};
-    if (r.status === 403) return {status: 502, error: 'The Gemini key on the server was refused by Google.'};
-    return {status: 502, error: 'Gemini couldn’t answer. Try again.', detail: msg.slice(0, 200)};
+    const msg = String((j && j.error && j.error.message) || `HTTP ${r.status}`).replace(/AIza[0-9A-Za-z_-]+/g, '[key]');
+    const detail = `${model}: ${msg}`.slice(0, 240);
+    if (r.status === 400 && /api key/i.test(msg)) return {status: 502, stop: true, error: 'The Gemini key on the server isn’t valid.', detail};
+    if (r.status === 403) return {status: 502, stop: true, error: 'The Gemini key on the server was refused by Google.', detail};
+    if (r.status === 429) return {status: 429, error: 'Gemini is busy or out of free requests for now. Try again in a minute.', detail};
+    return {status: 502, error: 'Gemini couldn’t answer. Try again.', detail};
   }
-  const text = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [])
-    .map(p => p.text || '').join('');
+  const cand = j && j.candidates && j.candidates[0];
+  const text = (cand && cand.content && cand.content.parts || []).map(p => p.text || '').join('');
   let parsed = null; try { parsed = JSON.parse(text); } catch {}
-  if (!parsed) return {status: 502, error: 'Gemini’s answer didn’t come through. Try again.'};
+  if (!parsed) return {status: 502, error: 'Gemini’s answer didn’t come through. Try again.',
+    detail: `${model}: ${(cand && cand.finishReason) || (j && j.promptFeedback && j.promptFeedback.blockReason) || 'empty answer'}`};
   return {status: 200, parsed, model};
+}
+
+/** A tiny real request, so "Turn on AI ideas" can tell whether Gemini answers with this key. */
+async function testGemini(env, fetcher){
+  const schema = {type: 'OBJECT', properties: {ok: {type: 'BOOLEAN'}}, required: ['ok']};
+  return callGemini(env, fetcher, 'Answer with JSON only.', 'Reply {"ok": true}.', schema, 0);
 }
 
 // ---------- pantry ----------
@@ -805,7 +830,15 @@ export default {
     }
     if (env.TEAM_CODE && !same(String(b && b.code || '').trim().toUpperCase(), String(env.TEAM_CODE).trim().toUpperCase()))
       return json(401, {error: 'Wrong team code.'}, h);
-    if (path === '/check') return json(200, {ok: true, ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE)}, h);
+    if (path === '/check'){
+      // with {test: true}, also make one tiny Gemini call so a broken key or model shows up when AI ideas are turned on
+      if (env.GEMINI_KEY && b && b.test === true){
+        const t = await testGemini(env, fetcher);
+        if (t.error) return json(t.status, {error: t.error, detail: t.detail, ready: true}, h);
+        return json(200, {ok: true, ready: true, model: t.model, sharing: !!(env.DB || env.STORE)}, h);
+      }
+      return json(200, {ok: true, ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE)}, h);
+    }
 
     if (path === '/sync' || path === '/forget'){
       const store = logStore(env);

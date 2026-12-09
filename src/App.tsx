@@ -220,7 +220,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
       const err = e as AiError;
       if (auto) { say(err.kind === 'code' ? 'Team code didn’t work, so these are built-in meals. Check it in Me.' : 'Couldn’t reach Gemini, so these are built-in meals. Tap New options to try again.'); return; }
       library(slotIds);
-      say(err.kind === 'code' ? 'Team code didn’t work. Check it in Me. Showing built-in options.' : `${err.message || 'AI ideas failed.'} Showing built-in options.`);
+      say(err.kind === 'code' ? 'Team code didn’t work. Check it in Me. Showing built-in options.' : `${err.message || 'AI ideas failed.'}${err.detail ? ` (Google said: ${err.detail})` : ''} Showing built-in options.`);
     } finally {
       setBusy(b => { const n = { ...b }; slotIds.forEach(id => delete n[bkey(id)]); return n; });
     }

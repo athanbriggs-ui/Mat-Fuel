@@ -11,7 +11,7 @@ export const aiAvailable = () => !!AI_PROXY;
 export const aiOn = (p: Profile | null) => !!(AI_PROXY && p && p.ai.on && p.ai.adult);
 
 export class AiError extends Error {
-  constructor(public kind: 'code' | 'rate' | 'offline' | 'server', message: string) { super(message); }
+  constructor(public kind: 'code' | 'rate' | 'offline' | 'server', message: string, public detail = '') { super(message); }
 }
 
 async function post(path: string, body: unknown, timeoutMs = 50e3) {
@@ -27,11 +27,12 @@ async function post(path: string, body: unknown, timeoutMs = 50e3) {
   try { j = await r.json(); } catch { /* not JSON */ }
   if (r.ok) return j;
   const msg = (j && j.error) || 'The team server had a problem.';
-  throw new AiError(r.status === 401 ? 'code' : r.status === 429 ? 'rate' : 'server', msg);
+  throw new AiError(r.status === 401 ? 'code' : r.status === 429 ? 'rate' : 'server', msg, j && typeof j.detail === 'string' ? j.detail.slice(0, 240) : '');
 }
 
-export async function checkCode(code: string) {
-  const j = await post('/check', { code: code.trim() }, 15e3);
+/** Checks the code and, with test, makes one tiny real Gemini request (so a broken key or model shows now). */
+export async function checkCode(code: string, test = true) {
+  const j = await post('/check', { code: code.trim(), ...(test ? { test: true } : {}) }, 55e3);
   if (j && j.ready === false) throw new AiError('server', 'The team server has no Gemini key yet, so AI ideas can’t turn on.');
 }
 

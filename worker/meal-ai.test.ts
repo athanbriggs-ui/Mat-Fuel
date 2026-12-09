@@ -488,3 +488,40 @@ describe('Munchmark link', () => {
     expect(o.status).toBe(403);
   });
 });
+
+describe('when Gemini fails', () => {
+  const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ meals: { din: [opt('Chicken & rice', 28, 27, 12)] } }) }] } }] };
+  const seq = (...rs: [number, object][]) => {
+    const f = vi.fn();
+    rs.forEach(([s, b]) => f.mockImplementationOnce(async () => new Response(JSON.stringify(b), { status: s })));
+    return f;
+  };
+  it('tries the next model when one is overloaded or retired, and says which answered', async () => {
+    const f = seq([503, { error: { message: 'The model is overloaded.' } }], [404, { error: { message: 'model not found' } }], [200, ok]);
+    const r = await worker.fetch(post('/options', body()), env, undefined, f as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+    expect(f).toHaveBeenCalledTimes(3);
+    expect(String(f.mock.calls[0][0])).toMatch(/gemini-flash-latest/);
+    expect(String(f.mock.calls[1][0])).toMatch(/gemini-2\.5-flash:/);
+  });
+  it('passes on Google’s reason when every model fails, never the key', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Bad schema near AIzaSyFAKEFAKE' } }), { status: 400 }));
+    const j = await (await worker.fetch(post('/options', body()), env, undefined, f as unknown as typeof fetch)).json();
+    expect(j.error).toMatch(/couldn’t answer/);
+    expect(j.detail).toMatch(/Bad schema/);
+    expect(j.detail).not.toMatch(/AIza/);
+  });
+  it('a refused key stops at once', async () => {
+    const f = seq([403, { error: { message: 'Permission denied' } }]);
+    const j = await (await worker.fetch(post('/options', body()), env, undefined, f as unknown as typeof fetch)).json();
+    expect(j.error).toMatch(/refused by Google/);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it('turning on AI ideas makes one tiny real request', async () => {
+    const f = seq([200, { candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }]);
+    const r = await worker.fetch(post('/check', { code: 'mats', test: true }), env, undefined, f as unknown as typeof fetch);
+    expect(await r.json()).toMatchObject({ ok: true, ready: true, model: 'gemini-flash-latest' });
+    const bad = seq([429, {}], [429, {}], [429, {}]);
+    expect((await worker.fetch(post('/check', { code: 'mats', test: true }), env, undefined, bad as unknown as typeof fetch)).status).toBe(429);
+  });
+});
