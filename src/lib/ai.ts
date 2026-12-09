@@ -45,16 +45,22 @@ export interface AiAsk { slot: ScaledSlot; count: number; skip: string[] }
 export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[], pantry: PantryItem[] = []): Promise<Record<string, AiOption[]>> {
   const goalLabels = profile.goals.map(id => GOALS.find(g => g.id === id)?.label || id);
   const pace = profile.weight && profile.goalWeight ? `${profile.weight} lb now, aiming for ${profile.goalWeight} lb by ${profile.goalDate}` : '';
-  const j = await post('/options', {
+  // a few meals per request, all at once: one big answer for a whole day is slow enough to time out
+  const ask = (part: AiAsk[]) => post('/options', {
     code: profile.ai.code.trim(),
     profile: { favorites: profile.favorites, avoid: profile.avoid, taste: profile.taste, goals: goalLabels, goalNote: [profile.goalNote, pace].filter(Boolean).join('. ') },
     day: { id: day.id, title: day.title, ...(saltLimit(day.id, profile.saltCut) != null ? { saltCut: profile.saltCut, sodiumMg: saltLimit(day.id, profile.saltCut) } : {}) },
     ...(pantry.length ? { pantry: { only: profile.pantry.only, items: pantryForAi(pantry) } } : {}),
-    slots: asks.map(a => ({
+    slots: part.map(a => ({
       id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, light: !!a.slot.light, count: a.count, skip: a.skip.slice(0, 12),
       target: { P: Math.round(a.slot.target.P), C: Math.round(a.slot.target.C), F: Math.round(a.slot.target.F) },
     })),
-  });
+  }, 90e3);
+  const parts: AiAsk[][] = [];
+  for (let i = 0; i < asks.length; i += 2) parts.push(asks.slice(i, i + 2));
+  const res = await Promise.allSettled(parts.map(ask));
+  if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
+  const j = { meals: Object.assign({}, ...res.map(r => (r.status === 'fulfilled' && r.value && r.value.meals) || {})) };
   const out: Record<string, AiOption[]> = {};
   for (const a of asks) {
     const got = (j && j.meals && Array.isArray(j.meals[a.slot.id]) ? j.meals[a.slot.id] : []) as Omit<AiOption, 'key'>[];

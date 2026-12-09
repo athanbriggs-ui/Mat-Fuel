@@ -319,27 +319,32 @@ export function cleanEstimate(answer, fallbackName){
 
 // If the chosen model fails (busy, out of free requests, retired, or Google can't serve the answer format), try the
 // next one: each model has its own free quota. A bad or refused key stops at once.
-const FALLBACKS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const FALLBACKS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
 export const modelsToTry = env => [...new Set([MODELS.has(env.GEMINI_MODEL) ? env.GEMINI_MODEL : DEFAULT_MODEL, ...FALLBACKS])].slice(0, 3);
+// Meal ideas don't need the model to "think" first, and thinking can take longer than the whole answer: turn it off
+// (2.5 models) or down to the minimum (newer ones). Lite models don't think by default.
+export const thinkingFor = model => /lite/.test(model) ? null : /2\.5/.test(model) ? {thinkingBudget: 0} : {thinkingLevel: 'minimal'};
 
 async function callGemini(env, fetcher, system, prompt, schema, temperature, images = []){
   const started = Date.now();
   let last = null;
   for (const model of modelsToTry(env)){
-    const left = 48e3 - (Date.now() - started);
-    if (left < 6e3) break;
-    const a = await callModel(env, fetcher, model, system, prompt, schema, temperature, images, Math.min(left, 30e3));
+    const left = 80e3 - (Date.now() - started);
+    if (left < 8e3) break;
+    let a = await callModel(env, fetcher, model, system, prompt, schema, temperature, images, Math.min(left, 55e3), thinkingFor(model));
+    // a model that doesn't take that thinking setting: ask it again without one
+    if (a.error && a.status !== 504 && /think/i.test(a.detail || '')) a = await callModel(env, fetcher, model, system, prompt, schema, temperature, images, Math.min(80e3 - (Date.now() - started), 55e3), null);
     if (!a.error || a.stop) return a;
     last = a;
   }
   return last || {status: 504, error: 'Gemini took too long. Try again.'};
 }
 
-async function callModel(env, fetcher, model, system, prompt, schema, temperature, images, timeoutMs){
+async function callModel(env, fetcher, model, system, prompt, schema, temperature, images, timeoutMs, thinking){
   const body = {
     systemInstruction: {parts: [{text: system}]},
     contents: [{role: 'user', parts: [...images.map(i => ({inlineData: {mimeType: i.mime, data: i.data}})), {text: prompt}]}],
-    generationConfig: {responseMimeType: 'application/json', responseSchema: schema, temperature},
+    generationConfig: {responseMimeType: 'application/json', responseSchema: schema, temperature, ...(thinking ? {thinkingConfig: thinking} : {})},
   };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);

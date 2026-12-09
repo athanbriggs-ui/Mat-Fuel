@@ -504,6 +504,20 @@ describe('when Gemini fails', () => {
     expect(String(f.mock.calls[0][0])).toMatch(/gemini-flash-latest/);
     expect(String(f.mock.calls[1][0])).toMatch(/gemini-2\.5-flash:/);
   });
+  it('asks for no thinking, and retries a model that doesn’t take that setting without it', async () => {
+    const f = seq([400, { error: { message: 'Thinking level is not supported for this model.' } }], [200, ok]);
+    const r = await worker.fetch(post('/options', body()), env, undefined, f as unknown as typeof fetch);
+    expect(r.status).toBe(200);
+    const first = JSON.parse(String((f.mock.calls[0][1] as RequestInit).body)), second = JSON.parse(String((f.mock.calls[1][1] as RequestInit).body));
+    expect(first.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
+    expect(second.generationConfig.thinkingConfig).toBeUndefined();
+    expect(String(f.mock.calls[1][0])).toMatch(/gemini-flash-latest/);
+  });
+  it('2.5 models get thinking turned off; lite models are left alone', async () => {
+    const { thinkingFor } = await import('./meal-ai.js');
+    expect(thinkingFor('gemini-2.5-flash')).toEqual({ thinkingBudget: 0 });
+    expect(thinkingFor('gemini-flash-lite-latest')).toBeNull();
+  });
   it('passes on Google’s reason when every model fails, never the key', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Bad schema near AIzaSyFAKEFAKE' } }), { status: 400 }));
     const j = await (await worker.fetch(post('/options', body()), env, undefined, f as unknown as typeof fetch)).json();

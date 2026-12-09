@@ -27,3 +27,5 @@ export function cleanPantry(answer: unknown): { name: string; category: string; 
 export function usdaFood(f: unknown, detail?: unknown): { name: string; brand: string; upc: string; fdcId: number; serving: string; label?: { P: number; C: number; F: number; kcal: number } };
 export function linkCode(v: unknown): string;
 export function readLink(b: unknown): { code: string; data: string } | { error: string };
+export function thinkingFor(model: string): { thinkingBudget: number } | { thinkingLevel: string } | null;
+export function modelsToTry(env: Record<string, unknown>): string[];
