@@ -119,3 +119,44 @@ export function quickFood(name: string, P: number, C: number, F: number, kcal?: 
   return { id: foodId(), name: (name.trim() || 'Quick add').slice(0, 60), amount: '', src: 'quick', P: r1(P), C: r1(C), F: r1(F),
     kcal: Math.round(kcal != null && kcal > 0 ? kcal : 4 * P + 4 * C + 9 * F) };
 }
+
+/** The same food logged again (a new entry, same amount and numbers). */
+export const again = (f: LoggedFood): LoggedFood => {
+  const { base: _b, x: _x, ...rest } = f;
+  return { ...rest, id: foodId(), ...(f.base ? { amount: f.amount } : {}) };
+};
+
+/** A logged food with its amount changed to `x` times what was first logged. Null when x doesn't make sense. */
+export function rescale(f: LoggedFood, x: number): LoggedFood | null {
+  if (!(x > 0) || x > 50) return null;
+  const b = f.base ?? { amount: f.amount, P: f.P, C: f.C, F: f.F, kcal: f.kcal, ...(f.fiber != null ? { fiber: f.fiber } : {}), ...(f.Na != null ? { Na: f.Na } : {}) };
+  const n = (v: number) => r1(v * x);
+  return {
+    ...f, base: b, x,
+    amount: x === 1 ? b.amount : `${formatAmount(x)} × ${b.amount || 'serving'}`.slice(0, 40),
+    P: n(b.P), C: n(b.C), F: n(b.F), kcal: Math.round(b.kcal * x),
+    ...(b.fiber != null ? { fiber: n(b.fiber) } : {}), ...(b.Na != null ? { Na: Math.round(b.Na * x) } : {}),
+  };
+}
+
+/**
+ * An eaten planned meal turned into one logged food per ingredient, so each can be changed or removed.
+ * The totals stay the meal's (rounding goes to the biggest ingredient). Without ingredient numbers it becomes one food.
+ */
+export function mealFoods(o: { name: string; macros: { P: number; C: number; F: number }; detail?: { line: string; P: number; C: number; F: number; fiber?: number; Na?: number; brand?: string }[]; fiber?: number; Na?: number }, mult: number): LoggedFood[] {
+  const want = { P: o.macros.P * mult, C: o.macros.C * mult, F: o.macros.F * mult };
+  const rows = o.detail?.length ? o.detail : [{ line: o.name, P: o.macros.P, C: o.macros.C, F: o.macros.F, ...(o.fiber != null ? { fiber: o.fiber } : {}), ...(o.Na != null ? { Na: o.Na } : {}) }];
+  const foods: LoggedFood[] = rows.map(d => ({
+    id: foodId(), name: (rows.length === 1 ? o.name : d.line).slice(0, 60), amount: rows.length === 1 ? (mult === 1 ? '1 meal' : `${formatAmount(mult)} meals`) : (mult === 1 ? '' : `× ${formatAmount(mult)}`),
+    src: 'meal', ...(d.brand ? { brand: d.brand } : {}),
+    P: r1(d.P * mult), C: r1(d.C * mult), F: r1(d.F * mult), kcal: 0,
+    ...(d.fiber != null ? { fiber: r1(d.fiber * mult) } : {}), ...(d.Na != null ? { Na: Math.round(d.Na * mult) } : {}),
+  }));
+  for (const k of ['P', 'C', 'F'] as const) {
+    const diff = want[k] - foods.reduce((a, f) => a + f[k], 0);
+    const big = foods.reduce((a, f) => (f[k] > a[k] ? f : a), foods[0]);
+    big[k] = r1(Math.max(0, big[k] + diff));
+  }
+  foods.forEach(f => { f.kcal = Math.round(4 * f.P + 4 * f.C + 9 * f.F); });
+  return foods;
+}

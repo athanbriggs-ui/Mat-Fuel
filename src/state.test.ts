@@ -4,7 +4,7 @@ import { prune, readDay, reducer, type AppState } from './state';
 import { emptyProfile } from './lib/profile';
 import type { AiOption } from './types';
 
-const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true, munch: null });
+const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null });
 const meal: AiOption = { key: 'my:a1', name: 'Burrito bowl', lines: ['6 oz chicken', '1 cup rice'], P: 56, C: 45, F: 6, why: 'Your own meal.' };
 
 describe('own meals', () => {

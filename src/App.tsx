@@ -32,6 +32,8 @@ import { MealIdeas, MealsHead, MyMeals, PlanTip } from './components/Meals';
 import { EventPage, ScheduleMain, WeekPage } from './components/ScheduleTab';
 import { MeMain, WeightPage } from './components/Me';
 import { LogSheet } from './components/LogSheet';
+import { FoodTab } from './components/Food';
+import type { Candidate } from './lib/logfood';
 import { TabBar } from './components/TabBar';
 import { niceDate } from './lib/schedule';
 
@@ -83,7 +85,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   const [msgs, setMsgs] = useState<Record<string, string>>({});
   const [toast, setToast] = useState('');
   const [custom, setCustom] = useState<string | null>(null);   // slot id with the "own meal" sheet open
-  const [log, setLog] = useState<{ slot?: string } | null>(null);
+  const [log, setLog] = useState<{ slot?: string; pick?: Candidate; scan?: boolean } | null>(null);
   const [greet, setGreet] = useState(!greeted);   // the three reminders, once each time the app opens (not again after the coach portal)
   const [planTip, setPlanTip] = useState(false);
   const seeding = useRef(new Set<string>());
@@ -146,6 +148,8 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
 
   const tab = route.tab === 'coach' ? 'me' : route.tab;
   useEffect(() => { window.scrollTo({ top: 0 }); }, [route]);
+  // the Food tab logs what was eaten, so it never opens on a day still to come
+  useEffect(() => { if (route.tab === 'food' && date > today) setPickDate(today); }, [route.tab, date, today]);
 
   // With AI on, Gemini builds each day's first options around the teammate's favorites (once per date), when meals are looked at.
   const viewing = route.tab === 'meals' || route.tab === 'today';
@@ -327,6 +331,23 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
             say('Disconnected. Foods already brought over stay. Turn it off in Munchmark too.');
           }} />
       ) : undefined} />;
+  } else if (route.tab === 'food') {
+    const fdate = date;
+    screen = (
+      <FoodTab date={fdate} title={relDay(fdate, today)} canPrev={fdate > min} canNext={fdate < today}
+        onDay={n => setPickDate(isoDate(addDays(parseDate(fdate)!, n)))}
+        slots={slots} start={slots.find(x => !ds.ate[x.id] && !(ds.foods[x.id]?.length))?.id}
+        planned={planned} ate={ds.ate} foods={ds.foods} totals={eat.totals} target={eat.target}
+        recent={s.recent} favorites={s.favorites} mine={Object.values(s.mine)} server={aiAvailable()}
+        onSearch={slot => setLog({ slot })} onScan={slot => setLog({ slot, scan: true })} onPick={(slot, pick) => setLog({ slot, pick })}
+        onAdd={(slot, food) => { dispatch({ type: 'logFood', day: fdate, slot, food }); say(`Added ${food.name} to ${slots.find(x => x.id === slot)?.label.toLowerCase()}.`); }}
+        onEdit={(slot, food) => dispatch({ type: 'editFood', day: fdate, slot, food })}
+        onMove={(from, to, id) => dispatch({ type: 'moveFood', day: fdate, from, to, id })}
+        onRemove={(slot, id) => { dispatch({ type: 'unlogFood', day: fdate, slot, id }); say('Removed.'); }}
+        onFav={food => { const on = !s.favorites.some(f => f.name.toLowerCase() === food.name.toLowerCase() && f.amount === food.amount); dispatch({ type: 'fav', food }); say(on ? `${food.name} is in your favorites.` : 'Removed from favorites.'); }}
+        onSplit={(slot, foods) => { dispatch({ type: 'splitMeal', day: fdate, slot, foods }); say('Split into its foods. Tap one to change it.'); }}
+        onAte={slot => ateIt(slot)} />
+    );
   } else {
     screen = (
       <Today v={v} streak={streak} seen={s.seen}
@@ -353,6 +374,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
           onLog={(slot, food) => dispatch({ type: 'logFood', day: date, slot, food })}
           onUnlog={(slot, id) => dispatch({ type: 'unlogFood', day: date, slot, id })}
           onAte={slot => ateIt(slot)}
+          pick={log.pick} scan={log.scan} favorites={s.favorites} onFav={food => dispatch({ type: 'fav', food })}
           onClose={() => setLog(null)} />
       )}
       {customSlot && (

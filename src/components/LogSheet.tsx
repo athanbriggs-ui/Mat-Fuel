@@ -7,20 +7,22 @@ import type { ScaledSlot } from '../lib/scale';
 import { aiAvailable, AiError, estimateMeal, searchFoods, type BarcodeFood } from '../lib/ai';
 import { countMeal } from '../lib/parse';
 import { fmt } from '../lib/calc';
-import { fromFound, localFoods, logged, quickFood, servingsOf, units, type Candidate, type Unit } from '../lib/logfood';
+import { fromFound, fromMine, fromRecent, localFoods, logged, quickFood, servingsOf, units, type Candidate, type Unit } from '../lib/logfood';
 import { ScanSheet } from './Scanner';
-import { Barcode, Check, Search, Sparkle } from './Icons';
+import { Barcode, Check, Search, Sparkle, Star } from './Icons';
 
 const r0 = Math.round;
 const numOk = (s: string, hi: number) => s.trim() === '' || (Number.isFinite(+s) && +s >= 0 && +s <= hi);
 
-export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, profile, onLog, onUnlog, onAte, onClose }: {
+export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, profile, onLog, onUnlog, onAte, onClose, pick: startPick, scan: startScan, favorites = [], onFav }: {
   when: string;                                    // "today", "yesterday"
   slots: ScaledSlot[]; start?: string;
   planned: Record<string, ShownOption | undefined>; ate: Record<string, boolean>; foods: Record<string, LoggedFood[]>;
   src: { foods: Record<string, Food>; pantry: PantryItem[]; mine: AiOption[]; recent: LoggedFood[] };
   canAi: boolean; profile: Profile;
   onLog: (slot: string, f: LoggedFood) => void; onUnlog: (slot: string, id: string) => void; onAte: (slot: string) => void; onClose: () => void;
+  pick?: Candidate; scan?: boolean;                // open with this food chosen, or with the barcode scanner
+  favorites?: LoggedFood[]; onFav?: (f: LoggedFood) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
@@ -31,10 +33,11 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
   const [found, setFound] = useState<{ q: string; list: Candidate[] } | null>(null);
   const [looking, setLooking] = useState(false);
   const [err, setErr] = useState('');
-  const [pick, setPick] = useState<Candidate | null>(null);
+  const [pick, setPick] = useState<Candidate | null>(startPick ?? null);
   const [amount, setAmount] = useState('1');
   const [unit, setUnit] = useState<Unit>('serving');
-  const [scan, setScan] = useState(false);
+  const [scan, setScan] = useState(!!startScan);
+  const [lists, setLists] = useState<'recent' | 'fav' | 'mine'>('recent');
   const [added, setAdded] = useState('');
   const [qn, setQn] = useState({ name: '', P: '', C: '', F: '', kcal: '' });
   const [text, setText] = useState('');
@@ -42,6 +45,11 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
   const [msg, setMsg] = useState('');
 
   const local = useMemo(() => localFoods(q, src), [q, src]);
+  // before anything is typed: foods logged lately, favorites, or your own meals
+  const starter = useMemo(() => (lists === 'recent' ? src.recent.slice(0, 12).map(fromRecent)
+    : lists === 'fav' ? favorites.map(f => ({ ...fromRecent(f), key: `fav:${f.id}`, note: 'Favorite' }))
+      : src.mine.map(fromMine)), [lists, src, favorites]);
+  const favOf = (c: Candidate) => favorites.find(f => f.name.toLowerCase() === c.name.toLowerCase());
   const server = aiAvailable();
 
   // search USDA and Open Food Facts as they type (a short pause first, so it doesn't fire on every letter)
@@ -98,7 +106,8 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
   const qnOk = numOk(qn.P, 400) && numOk(qn.C, 600) && numOk(qn.F, 250) && numOk(qn.kcal, 5000) && [qn.P, qn.C, qn.F].some(v => +v > 0);
   const p = cur ? planned[cur.id] : undefined;
   const here = cur ? foods[cur.id] ?? [] : [];
-  const list = [...local, ...(found && found.q === q.trim() ? found.list.filter(c => !local.some(l => l.name.toLowerCase() === c.name.toLowerCase() && l.serving === c.serving)) : [])];
+  const typed = !!q.trim();
+  const list = !typed ? starter : [...local, ...(found && found.q === q.trim() ? found.list.filter(c => !local.some(l => l.name.toLowerCase() === c.name.toLowerCase() && l.serving === c.serving)) : [])];
 
   return (
     <dialog ref={ref} className="sheet logsheet" aria-labelledby="log-h" onClose={onClose}>
@@ -156,6 +165,11 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
             </div>
           </div>
           <p className="serve-tot tnum" aria-live="polite">{preview ? <>= <b>{fmt(preview.kcal)} cal</b> · {r0(preview.P)}P · {r0(preview.C)}C · {r0(preview.F)}F</> : 'Type how much you ate.'}</p>
+          {onFav && preview && (
+            <button type="button" className="linkbtn starlink" aria-pressed={!!favOf(pick)} onClick={() => { const f = favOf(pick); onFav(f ?? preview); }}>
+              <Star />{favOf(pick) ? 'In your favorites (tap to remove)' : 'Add to favorites'}
+            </button>
+          )}
           <div className="row2">
             <button type="button" className="btn ghost" onClick={() => setPick(null)}>Back</button>
             <button type="button" className="btn primary" disabled={!preview} onClick={() => add(preview)}>Add to {cur?.label.toLowerCase()}</button>
@@ -178,7 +192,14 @@ export function LogSheet({ when, slots, start, planned, ate, foods, src, canAi, 
                 </div>
                 {server && <button type="button" className="btn ghost scanbtn" onClick={() => setScan(true)} aria-label="Scan a barcode"><Barcode /></button>}
               </div>
-              {!q.trim() && list.length > 0 && <p className="h">Logged lately</p>}
+              {!typed && (
+                <div className="seg sm" role="group" aria-label="Which list">
+                  <button type="button" aria-pressed={lists === 'recent'} onClick={() => setLists('recent')}>Recent</button>
+                  <button type="button" aria-pressed={lists === 'fav'} onClick={() => setLists('fav')}>Favorites</button>
+                  <button type="button" aria-pressed={lists === 'mine'} onClick={() => setLists('mine')}>My meals</button>
+                </div>
+              )}
+              {!typed && !list.length && <p className="empty">{lists === 'recent' ? 'Foods you log show up here with the amount you had.' : lists === 'fav' ? 'Star a food when you add it to keep it here.' : 'No meals of your own yet. Add one in Meals › My meals.'}</p>}
               {list.length > 0 && (
                 <ul className="flist">
                   {list.map(c => (

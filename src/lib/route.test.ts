@@ -5,6 +5,7 @@ describe('screens from the #hash', () => {
   it('reads every screen, and anything else is Today', () => {
     expect(readRoute('')).toEqual({ tab: 'today' });
     expect(readRoute('#nope')).toEqual({ tab: 'today' });
+    expect(readRoute('#food')).toEqual({ tab: 'food' });
     expect(readRoute('#meals')).toEqual({ tab: 'meals', sub: 'ideas' });
     expect(readRoute('#meals/pantry')).toEqual({ tab: 'meals', sub: 'pantry' });
     expect(readRoute('#schedule/week')).toEqual({ tab: 'schedule', sub: 'week' });

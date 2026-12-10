@@ -122,5 +122,8 @@ export interface LoggedFood {
   P: number; C: number; F: number; kcal: number;
   fiber?: number; Na?: number;
   brand?: string;
-  src: 'food' | 'usda' | 'off' | 'pantry' | 'mine' | 'quick' | 'ai' | 'munchmark';   // munchmark: logged in Munchmark and brought over by the link
+  src: 'food' | 'usda' | 'off' | 'pantry' | 'mine' | 'quick' | 'ai' | 'munchmark' | 'meal';   // meal: an ingredient of an eaten planned meal
+  /** Set once the amount is edited: the numbers as first logged, and how many times that amount was eaten. */
+  base?: { amount: string; P: number; C: number; F: number; kcal: number; fiber?: number; Na?: number };
+  x?: number;   // munchmark: logged in Munchmark and brought over by the link
 }

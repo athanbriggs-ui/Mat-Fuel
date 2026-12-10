@@ -36,6 +36,7 @@ export interface AppState {
   prefSig: string;
   sched: UserSched;                 // their usual week, practice times, extras, days off and event changes
   recent: LoggedFood[];             // foods logged lately, newest first, for quick re-logging
+  favorites: LoggedFood[];          // foods starred for quick logging, newest first
   seen: Record<string, boolean>;    // one-time tips already shown
   done: string[];                   // dates that counted toward the streak
   streakOn: boolean;
@@ -45,7 +46,7 @@ export interface AppState {
 const emptyDay = (): DayState => ({ sel: {}, ate: {}, foods: {}, water: 0, shown: {}, off: {} });
 const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], season: {}, theme: 'auto', prefSig: '',
-  sched: emptySched(), recent: [], seen: {}, done: [], streakOn: true, munch: null });
+  sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null });
 const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
   && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,6 +76,7 @@ function restore(): AppState {
     days: s.days && typeof s.days === 'object' ? Object.fromEntries(Object.entries(s.days).filter(([k]) => ISO.test(k)).map(([k, d]) => [k, readDay(d as never, k, today)])) : {},
     sched: readSched(s.sched),
     recent: Array.isArray(s.recent) ? s.recent.filter(okFood).map(cleanFood).slice(0, 40) : [],
+    favorites: Array.isArray(s.favorites) ? s.favorites.filter(okFood).map(cleanFood).slice(0, 100) : [],
     seen: s.seen && typeof s.seen === 'object' ? s.seen : {},
     done: Array.isArray(s.done) ? s.done.filter(d => typeof d === 'string' && ISO.test(d)) : [],
     streakOn: s.streakOn !== false,
@@ -98,6 +100,10 @@ export type Action =
   | { type: 'ate'; day: string; slot: string; key?: string; on?: boolean }   // mark the meal eaten (with this option)
   | { type: 'logFood'; day: string; slot: string; food: LoggedFood }
   | { type: 'unlogFood'; day: string; slot: string; id: string }
+  | { type: 'editFood'; day: string; slot: string; food: LoggedFood }                 // same id, new amount and numbers
+  | { type: 'moveFood'; day: string; from: string; to: string; id: string }           // to another meal of that day
+  | { type: 'splitMeal'; day: string; slot: string; foods: LoggedFood[] }             // an eaten planned meal becomes its foods
+  | { type: 'fav'; food: LoggedFood }                                                  // star it, or unstar it
   | { type: 'munchLink'; code: string | null }
   | { type: 'munchSync'; at: string; days: Record<string, { foods: Record<string, LoggedFood[]>; water: number }> }
   | { type: 'sched'; sched: UserSched }
@@ -164,6 +170,29 @@ export function reducer(s: AppState, a: Action): AppState {
       // a food from Munchmark removed here stays removed, even when Munchmark sends the day again
       const munch = s.munch && a.id.startsWith('mm:') ? { ...s.munch, skip: [...s.munch.skip.filter(x => x !== a.id), a.id].slice(-200) } : s.munch;
       return withDay({ ...s, munch }, a.day, { ...d, foods });
+    }
+    case 'editFood': {
+      const d = day(s, a.day);
+      const list = d.foods[a.slot] ?? [];
+      if (!list.some(f => f.id === a.food.id)) return s;
+      return withDay(s, a.day, { ...d, foods: { ...d.foods, [a.slot]: list.map(f => (f.id === a.food.id ? a.food : f)) } });
+    }
+    case 'moveFood': {
+      const d = day(s, a.day);
+      const f = (d.foods[a.from] ?? []).find(x => x.id === a.id);
+      if (!f || a.from === a.to) return s;
+      return withDay(s, a.day, { ...d, foods: { ...d.foods, [a.from]: d.foods[a.from].filter(x => x.id !== a.id), [a.to]: [...(d.foods[a.to] ?? []), f] } });
+    }
+    case 'splitMeal': {
+      const d = day(s, a.day);
+      if (!d.ate[a.slot] || !a.foods.length) return s;
+      const sel = { ...d.sel }, ate = { ...d.ate };
+      delete sel[a.slot]; delete ate[a.slot];
+      return withDay(s, a.day, { ...d, sel, ate, foods: { ...d.foods, [a.slot]: [...a.foods, ...(d.foods[a.slot] ?? [])] } });
+    }
+    case 'fav': {
+      const same = (f: LoggedFood) => f.name.toLowerCase() === a.food.name.toLowerCase() && f.amount === a.food.amount;
+      return { ...s, favorites: s.favorites.some(same) ? s.favorites.filter(f => !same(f)) : [a.food, ...s.favorites].slice(0, 100) };
     }
     case 'munchLink': return { ...s, munch: a.code ? { code: a.code, skip: [] } : null };
     case 'munchSync': {

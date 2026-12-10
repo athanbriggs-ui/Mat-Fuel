@@ -60,7 +60,7 @@ Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plu
   safety rule; stays as one short line on T–3/T–2/T–1).
 - Files: `Today.tsx`, `PlanParts.tsx`, `Refuel.tsx`, `styles.css`.
 
-### Phase 2: Food tab, logger and diary (P1)
+### Phase 2: Food tab, logger and diary (P1) — done Dec 10
 - New route `#food` and a 5th tab. Food = **Log food** button, search + barcode, then tabs **Recent · Favorites
   · My meals**, then **today's diary** grouped by meal.
 - The **+** opens the same logger as a sheet from every tab (unchanged behavior, new contents): Recent,

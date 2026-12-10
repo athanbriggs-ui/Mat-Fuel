@@ -17,6 +17,8 @@ export const Calendar = (p: P) => <svg {...base} {...p}><rect x="4" y="5" width=
 export const Plus = (p: P) => <svg {...base} strokeWidth={3} {...p}><path d="M12 5v14M5 12h14" /></svg>;
 export const Search = (p: P) => <svg {...base} {...p}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>;
 export const Flame = (p: P) => <svg {...base} fill="var(--yellow)" stroke="var(--pop-ink)" {...p}><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.6 4-7.8.4 2 1.4 3.2 2.6 3.7.2-2.6 1.4-5 3.4-6.7-.1 2.5.9 4.4 2.3 6.2 1.3 1.6 2.2 3.1 2.2 4.8C20 18.4 16.4 21 12 21z" /></svg>;
+export const Star = (p: P) => <svg {...base} strokeWidth={1.9} {...p}><path d="m12 3.8 2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z" /></svg>;
+export const Apple = (p: P) => <svg {...base} strokeWidth={1.9} {...p}><path d="M12 7.5c-1.6-1.2-4.6-1.4-6.1.8-1.9 2.8-.6 8 1.6 10.6 1.2 1.4 2.4 1.6 3.4 1 .7-.4 1.5-.4 2.2 0 1 .6 2.2.4 3.4-1 2.2-2.6 3.5-7.8 1.6-10.6-1.5-2.2-4.5-2-6.1-.8z" /><path d="M12 7.5c0-2 .8-3.4 2.6-4" /></svg>;
 export const Scale = (p: P) => <svg {...base} {...p}><rect x="3.5" y="4" width="17" height="16" rx="3.5" /><path d="M8.5 9.5a5 5 0 0 1 7 0L12 12.5z" /></svg>;
 
 /** The app mark: Munchmark's bitten circle, with a bolt for fuel. */
