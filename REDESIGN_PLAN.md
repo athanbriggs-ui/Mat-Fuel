@@ -50,7 +50,7 @@ Risks: `App.tsx` holds most state wiring (371 lines). Changing the routes must k
 Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plus light/dark screenshots at
 390×844, 360×740 and 430×932.
 
-### Phase 1: Today (P1)
+### Phase 1: Today (P1) — done Dec 10 (commit e8c067e)
 - Order: compact header (date nav + **one** context chip, e.g. Practice day / Match day / T–1) → fuel card
   (calories left, P/C/F bars) → meals today (Planned / Eaten / Not logged, each with a text label and an icon, not
   just color) → water → one schedule cue (next practice or weigh-in, links to Schedule) → collapsed *More*
