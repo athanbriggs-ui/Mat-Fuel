@@ -1,6 +1,8 @@
 // Uses a teammate's answers (favorite foods, foods to avoid, sweet or savory) to order the built-in options.
 import type { OptionId, Plan, Profile, Slot } from '../types';
 import { fromPantry, pantryHits, type PantryUse } from './pantry';
+import { LEAD_UP_DAYS, LEAD_UP_FIBER } from '../config';
+import { itemsExtras, kcalOf, optionMacros } from './calc';
 
 /** A teammate's answers, plus their pantry when they've listed one. */
 export type Prefs = Pick<Profile, 'favorites' | 'avoid' | 'taste'> & { pantryUse?: PantryUse };
@@ -122,7 +124,18 @@ export interface PoolResult { ids: OptionId[]; hidden: number }
  * Every built-in option for a meal, best fit for this teammate first; avoided foods left out.
  * With a pantry, options made from it rank higher; with "pantry only", the rest are left out too.
  */
-export function rankedPool(dayId: string, slot: Pick<Slot, 'id' | 'options'>, prof: Prefs, plan: Plan): PoolResult {
+/** On the days before weigh-in, is this option low enough in fiber for its share of a day under LEAD_UP_FIBER g?
+ *  Fiber per calorie, against SPEC.md's 1,700-calorie day, so it holds at any portion size. */
+export function lowFiber(id: OptionId, plan: Plan): boolean {
+  const o = plan.options[id];
+  const k = kcalOf(optionMacros(o, plan.foods));
+  return k > 0 && itemsExtras(o.items, plan.foods).fiber / k <= LEAD_UP_FIBER / LEAD_UP_REF_KCAL;
+}
+const LEAD_UP_REF_KCAL = 1700;
+
+export function rankedPool(dayId: string, slot: Pick<Slot, 'id' | 'options'> & { light?: boolean }, prof: Prefs, plan: Plan): PoolResult {
+  // the days before weigh-in (and before an after-school weigh-in): low-fiber options first, whatever else fits
+  const leadUp = LEAD_UP_DAYS.includes(dayId) && (dayId !== 'dual' || !!slot.light);
   const all = [...new Set([...slot.options, ...(EXTRAS[dayId]?.[slot.id] ?? [])])].filter(id => plan.options[id]);
   const own = new Set(slot.options);
   const scored = all.map((id, i) => {
@@ -132,10 +145,11 @@ export function rankedPool(dayId: string, slot: Pick<Slot, 'id' | 'options'>, pr
     const pu = prof.pantryUse;
     const inPantry = !!pu?.count && fromPantry(o, pu);
     const pantry = pu?.count ? (inPantry ? 3 : 0) + pantryHits(o, pu) * 0.5 : 0;
-    return { id, i, own: own.has(id), avoided: isAvoided(o, prof.avoid, plan.foods) || (!!pu?.only && !inPantry), score: fav * 2 + taste + pantry };
+    return { id, i, own: own.has(id), avoided: isAvoided(o, prof.avoid, plan.foods) || (!!pu?.only && !inPantry), score: fav * 2 + taste + pantry,
+      low: leadUp ? lowFiber(id, plan) : true };
   });
   const kept = scored.filter(s => !s.avoided);
-  kept.sort((a, b) => b.score - a.score || Number(b.own) - Number(a.own) || a.i - b.i);
+  kept.sort((a, b) => Number(b.low) - Number(a.low) || b.score - a.score || Number(b.own) - Number(a.own) || a.i - b.i);
   return { ids: kept.map(s => s.id), hidden: scored.length - kept.length };
 }
 

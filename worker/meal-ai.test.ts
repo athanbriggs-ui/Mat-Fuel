@@ -65,6 +65,16 @@ describe('answer checks', () => {
     const out = cleanAnswer({ meals: [{ meal: 'mb', options: [opt('Banana', 1, 27, 0), opt('Turkey roll', 15, 15, 1)] }] }, r);
     expect(out.mb.map(o => o.name)).toEqual(['Banana']);
   });
+  it('the days before weigh-in: no idea over the meal\'s share of the 5 g fiber day', () => {
+    const r = readRequest(body({ slots: [{ ...body().slots[0], fiberMax: 1.2 }] }));
+    expect(r.slots[0].fiberMax).toBe(1.2);
+    expect(buildPrompt(r)).toMatch(/under 1\.2 g of fiber/);
+    const out = cleanAnswer({ meals: [{ meal: 'din', options: [
+      opt('Chicken and white rice', 30, 27, 12, { items: [{ amount: '1 serving', food: 'Chicken and white rice', protein_g: 30, carbs_g: 27, fat_g: 12, fiber_g: 0.5 }] }),
+      opt('Chicken and beans', 30, 27, 12, { items: [{ amount: '1 serving', food: 'Chicken and beans', protein_g: 30, carbs_g: 27, fat_g: 12, fiber_g: 8 }] }),
+    ] }] }, r);
+    expect(out.din.map(o => o.name)).toEqual(['Chicken and white rice']);
+  });
 });
 
 describe('server', () => {

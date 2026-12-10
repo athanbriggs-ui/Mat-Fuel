@@ -27,6 +27,7 @@ import { brandFoods, fromPantry, pantryUse } from './lib/pantry';
 import type { Prefs } from './lib/prefs';
 import { activate } from './lib/mysched';
 import { applyTeamSched, fetchTeamSched } from './lib/teamsched';
+import { fiberBudget } from './lib/guard';
 import { go, readRoute, swap, type Route } from './lib/route';
 import { Today, relDay, type DayView } from './components/Today';
 import { MealIdeas, MealsHead, MyMeals, PlanTip } from './components/Meals';
@@ -204,7 +205,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
         const pl = poolNow();
         const keys = shownKeys(cur.shown[id], cur.sel[id], dayId, slot, prefsFor(id, sk), plan, pl);
         const names = keys.map(k => resolve(k, slot, plan, pl)?.name).filter((x): x is string => !!x);
-        return { slot, count: cur.sel[id] ? OPTIONS_SHOWN - 1 : OPTIONS_SHOWN, skip: names };
+        return { slot, count: cur.sel[id] ? OPTIONS_SHOWN - 1 : OPTIONS_SHOWN, skip: names, fiberMax: fiberBudget(dayId, slot, slots) };
       });
       // the pantry goes along: as the only foods to use, or as foods to use first
       const onlyNow = slotIds.every(id => !anyFood.has(`${sk}:${id}`));
