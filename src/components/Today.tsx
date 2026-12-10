@@ -12,7 +12,7 @@ import { personalize } from '../lib/text';
 import { FOOTER, LEAD_UP_DAYS, LEAD_UP_FIBER, LOW_SODIUM } from '../config';
 import { RefuelCard } from './Refuel';
 import { TotalsCard, WaterCard } from './PlanParts';
-import { Check, Flame, Left, Mark, Right } from './Icons';
+import { Calendar, Check, Flame, Left, Mark, Right } from './Icons';
 
 export interface DayView {
   date: string; today: string; min: string; max: string;
@@ -46,8 +46,8 @@ function Mini({ label, cls, a, t, bigCut }: { label: string; cls: string; a: num
   );
 }
 
-export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte, onUnlog, onWater, onReset, onFlex, onSeen }: {
-  v: DayView; streak: number; weights: Record<string, number>; seen: Record<string, boolean>;
+export function Today({ v, streak, seen, onDate, onLog, onMeals, onAte, onUnlog, onWater, onReset, onFlex, onSeen }: {
+  v: DayView; streak: number; seen: Record<string, boolean>;
   onDate: (d: string) => void; onLog: (slot?: string) => void; onMeals: (slot: string) => void; onAte: (slot: string) => void;
   onUnlog: (slot: string, id: string) => void; onWater: (d: number) => void; onReset: () => void; onFlex: () => void; onSeen: (k: string) => void;
 }) {
@@ -66,10 +66,19 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
   const weighChip = e
     ? `${eventTitle(e)}${info.eventDays! > 1 ? ` · day ${info.eventDay} of ${info.eventDays}` : ''} · ${weighInWords(info.weighIn!)}`
     : n && n.days <= 7 ? `Weigh-in ${inDays(n.days)} · ${eventTitle(n.event)}` : '';
-  const wToday = weights[date];
+
+  // the one schedule cue: today's event, else today's practice, else the next weigh-in
+  const cue = e
+    ? { href: `#schedule/event/${encodeURIComponent(e.id ?? '')}`, text: weighChip, sub: e.time ? `Matches ${eventTime(e.time)}` : '' }
+    : pr && pr.kind !== 'break' && pr.start
+      ? { href: '#schedule', text: `Practice ${clockRange(pr.start, pr.end)}`, sub: n ? `Weigh-in ${inDays(n.days)} · ${eventTitle(n.event)}` : '' }
+      : n ? { href: `#schedule/event/${encodeURIComponent(n.event.id ?? '')}`, text: `Weigh-in ${inDays(n.days)} · ${eventTitle(n.event)}`, sub: n.days > 7 ? `${niceDate(n.date)} · ${weighInWords(weighInFor(n.event, 0))}` : '' }
+        : null;
+  const overFiber = plannedFs.any && plannedFs.fiber > LEAD_UP_FIBER;
+  const overSalt = v.saltMg != null && day.id !== 'dual' && plannedFs.any && plannedFs.Na > v.saltMg;
 
   return (
-    <main className="app tabbed">
+    <main className="app tabbed today">
       <header className="top">
         <div className="brand" aria-label="MatFuel"><Mark /><span className="wordmark" aria-hidden="true">mat<span>fuel</span></span></div>
         {streak > 0 && <span className="streak tnum" aria-label={`${streak}-day streak of eating your plan`}><Flame />{streak}-day streak</span>}
@@ -87,33 +96,12 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
         <div className="chips">
           <span className={`dn-kind k-${info.kind}`}>{KIND_LONG[info.kind]}</span>
           {v.isFlex(date) && <span className="pill flexpill">flex day</span>}
-          {weighChip && <a className="chip fill linkchip" href={e ? `#schedule/event/${encodeURIComponent(e.id ?? '')}` : '#schedule'}>{weighChip}<Right width={14} height={14} /></a>}
-          {pr && pr.kind !== 'break' && pr.start && <span className="chip">Practice {clockRange(pr.start, pr.end)}</span>}
-          {e?.time && <span className="chip">Matches {eventTime(e.time)}</span>}
+          {dp.extras.length > 0 && <span className="pill">+ extra training</span>}
+          {date !== today && <button type="button" className="linkbtn" onClick={() => onDate(today)}>Back to today</button>}
         </div>
-        {!e && n && n.days > 7 && <p className="fine">Next weigh-in: {eventTitle(n.event)}, {niceDate(n.date)} · {weighInWords(weighInFor(n.event, 0))}</p>}
-        {date !== today && <button type="button" className="linkbtn" onClick={() => onDate(today)}>Back to today</button>}
       </section>
 
-      {(dayNotes(info).length > 0 || lean.role !== 'none' || dp.extras.length > 0) && (
-        <section className="sec notes" aria-label="About this day">
-          {dayNotes(info).map((t, i) => <p key={i} className="notice warn">{t}</p>)}
-          {dp.extras.length > 0 && (
-            <p className="notice good"><b>Extra training:</b> {dp.extras.map(x => `${x.type.toLowerCase()} ${x.min} min (${LEVELS[x.level].toLowerCase()})`).join(', ')}.
-              {' '}About {fmt(dp.extraKcal)} more calories and {dp.extras.reduce((a, x) => a + x.water, 0)} oz more water today, so it doesn’t eat into your weight plan.</p>
-          )}
-          {lean.role === 'flex' && (
-            <p className="notice good"><b>Flex day:</b> about {fmt(lean.week.bonus)} more calories than usual ({fmt(targets.kcal)} today), paid for by eating {lean.week.cut} fewer on the other days this week. Enjoy it with friends and family, and still get your protein in.</p>
-          )}
-          {lean.role === 'cut' && lean.week.flex && (
-            <p className="notice"><b>Leniency:</b> {lean.week.cut} fewer calories today ({fmt(targets.kcal)}) so your flex day, {niceDate(lean.week.flex)}, can have about {fmt(lean.week.bonus)} more.
-              {lean.week.flexible.includes(date) && <> <button type="button" className="linkbtn inline" onClick={onFlex}>Make this my flex day this week</button></>}
-            </p>
-          )}
-        </section>
-      )}
-
-      {e && <RefuelCard key={`${date}-${e.id ?? ''}`} weighIn={e.weighTimes?.[(info.eventDay ?? 1) - 1]} firstMatch={toHM(e.time)} />}
+      {dayNotes(info).map((t, i) => <p key={i} className="notice warn">{t}</p>)}
 
       <section className="card fuel" aria-labelledby="fuel-h">
         <h2 className="vh" id="fuel-h">{date === today ? 'Today’s fuel' : `Fuel on ${niceDate(date)}`}</h2>
@@ -126,35 +114,27 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
           <Mini label="Carbs" cls="m-carbs" a={eat.totals.C} t={eat.target.C} />
           <Mini label="Fat" cls="m-fat" a={eat.totals.F} t={eat.target.F} />
         </div>
-        <p className="fuel-line tnum fuel-fs">
-          <span><b>Fiber</b> {eat.extras.any ? `${r1(eat.extras.fiber)} g` : '0 g'}</span>
-          <span><b>Sodium</b> {eat.extras.any ? `${fmt(eat.extras.Na)} mg` : '0 mg'}</span>
-          {plannedFs.any && <span className="sub">planned day: {r1(plannedFs.fiber)} g · {fmt(plannedFs.Na)} mg</span>}
-        </p>
-        {leadUp ? (
-          <p className={`fine fs-note${plannedFs.any && plannedFs.fiber > LEAD_UP_FIBER ? ' warn' : ''}`}>
-            {day.id === 'dual' ? `Low-fiber until you weigh in: keep fiber under ${LEAD_UP_FIBER} g` : `Low-fiber day: under ${LEAD_UP_FIBER} g of fiber today, for the 3 days before weigh-in`}{plannedFs.any ? ` (your planned day: ${r1(plannedFs.fiber)} g${plannedFs.fiber > LEAD_UP_FIBER ? '; pick lower-fiber meals, they’re listed first' : ''})` : ''}.{v.saltMg == null ? ' Keep salt normal.' : ''}
+        {leadUp && (
+          <p className={`fine fs-note${overFiber ? ' warn' : ''}`}>
+            {day.id === 'dual' ? 'Low-fiber until you weigh in' : 'Low-fiber day'}: under {LEAD_UP_FIBER} g · so far {r1(eat.extras.fiber)} g{overFiber ? `. Your planned day has ${r1(plannedFs.fiber)} g; pick lower-fiber meals (listed first).` : ''}
           </p>
-        ) : null}
-        {v.saltMg != null ? (
-          <div className={`fine fs-note${day.id !== 'dual' && plannedFs.any && plannedFs.Na > v.saltMg ? ' warn' : ''}`}>
-            <p>{day.id === 'dual' ? 'Lower salt until you weigh in (your choice in My plan): breakfast and lunch' : <>Lower salt (your choice in My plan): under about {fmt(v.saltMg)} mg of sodium today{plannedFs.any ? ` (your planned day: ${fmt(plannedFs.Na)} mg)` : ''}. No added salt</>}{day.id === 'dual' ? ' with no added salt' : ''}; pick low-sodium sauces and seasonings. Keep drinking your normal water; never cut it. Salt goes right back in after weigh-in.</p>
-            <details className="opt-more"><summary>Low-sodium sauces and seasonings</summary>
-              <p><b>Sauces:</b> {LOW_SODIUM.sauces}.</p><p><b>Seasonings:</b> {LOW_SODIUM.seasonings}.</p></details>
-          </div>
-        ) : lowFiber && <p className="fine fs-note">After weigh-in, keep fiber and fat low until you’re done wrestling. Keep salt normal.</p>}
-        {timing && <p className="fuel-line tnum"><span>Carbs before practice</span><span><b>{r0(timing.before)}</b> / {r0(phase.before)} g</span></p>}
+        )}
+        {v.saltMg != null && (
+          <p className={`fine fs-note${overSalt ? ' warn' : ''}`}>
+            {day.id === 'dual' ? 'Lower salt until you weigh in (your choice).' : <>Lower salt (your choice): under about {fmt(v.saltMg)} mg sodium · so far {fmt(eat.extras.Na)} mg.</>} Never cut water.
+          </p>
+        )}
         <details className="fuel-more">
           <summary>All the numbers</summary>
           <TotalsCard bare title="All the numbers" totals={eat.totals} target={eat.target} timing={timing} phase={phase} bigCut={dp.base.bigCut}
             extras={eat.extras} lowFiber={lowFiber} saltMg={v.saltMg} />
+          {plannedFs.any && <p className="fine tnum">Planned day: {r1(plannedFs.fiber)} g fiber · {fmt(plannedFs.Na)} mg sodium.</p>}
         </details>
-        <p className="fine">Only meals you’ve eaten count. Planned ones count once you tap <b>Ate this</b>.</p>
       </section>
 
       <section className="sec" aria-labelledby="yd-h">
         <div className="sec-head">
-          <h2 className="h" id="yd-h">{date === today ? 'Your day' : 'Meals'}</h2>
+          <h2 className="h" id="yd-h">{date === today ? 'Meals today' : 'Meals'}</h2>
           <a className="linkbtn" href="#meals">{canEat ? 'Plan meals' : 'Plan ahead'}</a>
         </div>
         <ul className="yd">
@@ -175,7 +155,7 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
                         <button type="button" className="un-name" onClick={() => onMeals(slot.id)}>{o.name}</button>
                         <span className="kc tnum">{fmt(o.macros.kcal * slot.mult)} cal</span>
                       </div>
-                      <p className="un-sub tnum">Planned · {r0(o.macros.P * slot.mult)}P · {r0(o.macros.C * slot.mult)}C · {r0(o.macros.F * slot.mult)}F{slot.mult > 1 ? ` · counts ×${slot.mult}` : ''}</p>
+                      <p className="un-sub tnum"><span className="st-tag st-planned">Planned</span> {r0(o.macros.P * slot.mult)}P · {r0(o.macros.C * slot.mult)}C · {r0(o.macros.F * slot.mult)}F{slot.mult > 1 ? ` · counts ×${slot.mult}` : ''}</p>
                     </>
                   ) : <p className="un-sub">Nothing planned yet. Pick a meal, or log what you ate.</p>}
                   <div className={`un-btns${o ? '' : ' two'}`}>
@@ -194,7 +174,9 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
                 </li>
               );
             }
-            const statusText = ate && o ? `Ate: ${o.name}` : o ? `Planned: ${o.name}` : foods.length ? '' : canEat ? 'Nothing logged yet' : 'Nothing planned yet';
+            // status in words (never color alone): Eaten, Logged, Planned, or nothing yet
+            const tag = ate && o ? 'Eaten' : foods.length ? 'Logged' : o ? 'Planned' : canEat ? 'Not logged' : 'Not planned';
+            const name = o && (ate || !foods.length) ? o.name : '';
             return (
               <li key={slot.id} className={`yd-row${ate || foods.length ? ' done' : ''}`}>
                 <div className="yd-line">
@@ -202,9 +184,9 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
                     ? <button type="button" className={`yd-check${!ate && foods.length ? ' has' : ''}`} aria-pressed={ate} onClick={() => (o ? onAte(slot.id) : onLog(slot.id))}
                         aria-label={o ? (ate ? `${slot.label}: eaten. Tap to undo` : `I ate ${o.name} for ${slot.label}`) : foods.length ? `${slot.label}: food logged. Log more` : `Log food for ${slot.label}`}><Check /></button>
                     : <span className="yd-check off" aria-hidden="true" />}
-                  <button type="button" className="yd-main" onClick={() => onMeals(slot.id)} aria-label={`${slot.label}, ${when}. ${statusText}. Open meal ideas`}>
+                  <button type="button" className="yd-main" onClick={() => onMeals(slot.id)} aria-label={`${slot.label}, ${when}. ${tag}${name ? `: ${name}` : ''}. Open meal ideas`}>
                     <span className="yd-l"><b>{slot.label}</b> <span>· {when}</span></span>
-                    {statusText && <span className="yd-s">{statusText}</span>}
+                    <span className="yd-s"><span className={`st-tag st-${tag.split(' ')[0].toLowerCase()}`}>{tag}</span>{name ? ` ${name}` : ''}</span>
                   </button>
                   <span className={`yd-k tnum${kc ? '' : ' plan'}`}>{kc ? fmt(kc) : o ? fmt(o.macros.kcal * slot.mult) : ''}</span>
                 </div>
@@ -226,27 +208,54 @@ export function Today({ v, streak, weights, seen, onDate, onLog, onMeals, onAte,
         {canEat && <button type="button" className="btn ghost wide" onClick={() => onLog()}>+ Log other food</button>}
       </section>
 
-      <WaterCard oz={ds.water} target={dp.waterTarget} why={personalize(day.water.why, nums)} onAdd={onWater} />
-
-      {date === today && (
-        <section className="sec wrow-today" aria-label="Weight">
-          <p className="wt-line">
-            <span><b>Weight</b> · {wToday != null ? <span className="tnum">{wToday} lb today</span> : 'not logged today'}</span>
-            <a className="linkbtn" href="#me/weight">{wToday != null ? 'See your log' : 'Log it'}</a>
-          </p>
-        </section>
+      {e && (
+        <details className="card refuel-wrap">
+          <summary><span><b>Refuel after weigh-in</b><small>Water and a little salt first, then about 1 g of carbs a minute</small></span></summary>
+          <RefuelCard key={`${date}-${e.id ?? ''}`} bare weighIn={e.weighTimes?.[(info.eventDay ?? 1) - 1]} firstMatch={toHM(e.time)} />
+        </details>
       )}
 
-      <details className="sec sched why">
-        <summary><span className="h">Why this day · {day.title}</span></summary>
+      <WaterCard oz={ds.water} target={dp.waterTarget} why={personalize(day.water.why, nums)} onAdd={onWater} />
+
+      {cue && (
+        <a className="cue" href={cue.href}>
+          <Calendar width={22} height={22} />
+          <span className="cue-t"><b>{cue.text}</b>{cue.sub && <small>{cue.sub}</small>}</span>
+          <Right width={18} height={18} />
+        </a>
+      )}
+
+      <details className="sec more">
+        <summary><span className="h">More about {date === today ? 'today' : 'this day'} · {day.title}</span></summary>
+        {dp.extras.length > 0 && (
+          <p className="notice good"><b>Extra training:</b> {dp.extras.map(x => `${x.type.toLowerCase()} ${x.min} min (${LEVELS[x.level].toLowerCase()})`).join(', ')}.
+            {' '}About {fmt(dp.extraKcal)} more calories and {dp.extras.reduce((a, x) => a + x.water, 0)} oz more water today, so it doesn’t eat into your weight plan.</p>
+        )}
+        {lean.role === 'flex' && (
+          <p className="notice good"><b>Flex day:</b> about {fmt(lean.week.bonus)} more calories than usual ({fmt(targets.kcal)} today), paid for by eating {lean.week.cut} fewer on the other days this week. Enjoy it with friends and family, and still get your protein in.</p>
+        )}
+        {lean.role === 'cut' && lean.week.flex && (
+          <p className="notice"><b>Leniency:</b> {lean.week.cut} fewer calories today ({fmt(targets.kcal)}) so your flex day, {niceDate(lean.week.flex)}, can have about {fmt(lean.week.bonus)} more.
+            {lean.week.flexible.includes(date) && <> <button type="button" className="linkbtn inline" onClick={onFlex}>Make this my flex day this week</button></>}
+          </p>
+        )}
+        {leadUp && <p className="fine">{day.id === 'dual' ? 'Keep fiber low until you weigh in.' : `Low-fiber days are the 3 days before weigh-in: under ${LEAD_UP_FIBER} g of fiber a day.`}{v.saltMg == null ? ' Keep salt normal.' : ''}</p>}
+        {v.saltMg != null && (
+          <div className="fine">
+            <p>{day.id === 'dual' ? 'Lower salt until you weigh in: breakfast and lunch with no added salt' : 'No added salt today'}; pick low-sodium sauces and seasonings. Keep drinking your normal water; never cut it. Salt goes right back in after weigh-in.</p>
+            <details className="opt-more"><summary>Low-sodium sauces and seasonings</summary>
+              <p><b>Sauces:</b> {LOW_SODIUM.sauces}.</p><p><b>Seasonings:</b> {LOW_SODIUM.seasonings}.</p></details>
+          </div>
+        )}
+        {v.saltMg == null && lowFiber && <p className="fine">After weigh-in, keep fiber and fat low until you’re done wrestling. Keep salt normal.</p>}
+        <p className="fine">Only meals you’ve eaten count. Planned ones count once you tap <b>Ate this</b>.</p>
         <p className="notice">{personalize(day.why, nums)}</p>
         <ul className="tips">{day.tips.map((t, i) => <li key={i}>{personalize(t, nums)}</li>)}</ul>
+        <div className="day-foot">
+          <button type="button" className="linkbtn" onClick={onReset}>Reset this day</button>
+          <span className="fine">Clears what’s planned, eaten and logged, and water.</span>
+        </div>
       </details>
-
-      <div className="day-foot">
-        <button type="button" className="linkbtn" onClick={onReset}>Reset this day</button>
-        <span className="fine">Clears what’s planned, eaten and logged, and water.</span>
-      </div>
       <p className="foot">{FOOTER}</p>
     </main>
   );

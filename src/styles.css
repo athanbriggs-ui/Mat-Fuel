@@ -170,7 +170,7 @@ button.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-co
 .meal-msg{margin:0}
 
 /* ---------- water ---------- */
-.water-big b{color:var(--ink)}
+.water-big b{color:var(--ink);font-family:var(--f-display);font-stretch:110%;font-size:38px}
 .water .bar{height:16px}
 .water .bar i{background:var(--blue)}
 .water.done .bar i{background:var(--green)}
@@ -485,7 +485,7 @@ a.card:active{transform:translate(2px,3px);box-shadow:none}
 .fuel{gap:14px}
 .fuel-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .fuel-left{margin:0;display:flex;flex-direction:column;gap:2px}
-.fuel-left b{font-family:var(--f-hand);font-weight:800;font-size:46px;line-height:1}
+.fuel-left b{font-family:var(--f-display);font-weight:800;font-stretch:110%;font-size:44px;line-height:1;letter-spacing:-.01em}
 .fuel-left span{font-weight:700;color:var(--muted);font-size:14.5px}
 .fuel-of{margin:0;text-align:right;font-size:13.5px;color:var(--muted);line-height:1.35}
 .fuel-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -505,7 +505,7 @@ a.card:active{transform:translate(2px,3px);box-shadow:none}
 .fuel-more[open]>section{padding:4px 0 6px}
 
 .yd{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.yd-row{border:2px solid var(--stroke);border-radius:var(--wob-sm);background:var(--surface);padding:4px 12px 4px 4px}
+.yd-row{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);padding:4px 12px 4px 4px}
 .yd-row.done{background:var(--accent-bg)}
 .yd-line{display:flex;align-items:center;gap:6px}
 .yd-check{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0;color:transparent}
@@ -520,7 +520,7 @@ span.yd-check.off::before{content:"";width:30px;height:30px;border-radius:50%;bo
 .yd-l span{color:var(--muted);font-size:13.5px}
 .yd-s{font-size:13.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yd-row.done .yd-s{color:var(--ink)}
-.yd-k{flex:none;font-family:var(--f-hand);font-weight:800;font-size:16px}
+.yd-k{flex:none;font-weight:750;font-size:15px}
 .yd-k.plan{font-family:var(--f-body);font-weight:600;font-size:13px;color:var(--muted)}
 .yd-foods{list-style:none;margin:0 0 4px 50px;padding:0;display:flex;flex-direction:column}
 .yd-foods li{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:center;gap:6px;min-height:40px;font-size:14px;border-top:1px dashed var(--line)}
@@ -538,8 +538,33 @@ span.yd-check.off::before{content:"";width:30px;height:30px;border-radius:50%;bo
 .un-btns .btn{padding:0 8px}
 .tipnote{display:flex;align-items:center;gap:10px;font-size:13.5px;border-top:1.5px dashed var(--line);padding-top:10px}
 .tipnote>span{flex:1}
-.wt-line{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;border:2px solid var(--stroke);border-radius:var(--wob-sm);padding:4px 14px;background:var(--surface)}
 .day-foot{display:flex;flex-direction:column;align-items:flex-start}
+/* status in words next to each meal (never color alone) */
+.st-tag{display:inline-block;font-size:11.5px;font-weight:750;letter-spacing:.02em;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-right:2px;vertical-align:1px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
+.st-tag.st-eaten,.st-tag.st-logged{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.st-tag.st-planned{border-style:dashed;color:var(--ink)}
+.today .pill{background:var(--surface-2);color:var(--ink)}
+.today .pill.flexpill{background:var(--purple);color:var(--pop-ink)}
+.day-head .chips .linkbtn{min-height:32px}
+/* folded sections: refuel on match days, water's why, more about the day */
+.refuel-wrap{padding:0;gap:0;box-shadow:none;border:1.5px solid var(--line);border-radius:14px}
+.refuel-wrap>summary,.more>summary,.why-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.refuel-wrap>summary::-webkit-details-marker,.more>summary::-webkit-details-marker,.why-more>summary::-webkit-details-marker{display:none}
+.refuel-wrap>summary::after,.more>summary::after,.why-more>summary::after{content:"+";flex:none;font-weight:800;font-size:20px;line-height:1;color:var(--accent)}
+.refuel-wrap[open]>summary::after,.more[open]>summary::after,.why-more[open]>summary::after{content:"–"}
+.refuel-wrap>summary{padding:12px 16px}
+.refuel-wrap>summary>span{display:flex;flex-direction:column;gap:2px}
+.refuel-wrap>summary small{color:var(--muted);font-size:13.5px}
+.refuel-wrap[open]>.refuel{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.why-more>summary{min-height:40px;font-weight:650;font-size:14px;color:var(--accent);justify-content:flex-start}
+.why-more>summary::after{font-size:18px}
+.more{display:flex;flex-direction:column;gap:10px}
+.more[open]>*+*{margin-top:10px}
+.cue{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 14px;min-height:56px;color:var(--ink);text-decoration:none}
+.cue>svg:first-child{flex:none;color:var(--accent)}
+.cue>svg:last-child{flex:none;color:var(--muted)}
+.cue-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.cue-t small{color:var(--muted);font-size:13px}
 
 /* ---------- Log food sheet ---------- */
 .logsheet{gap:12px}

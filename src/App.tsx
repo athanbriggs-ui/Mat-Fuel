@@ -329,7 +329,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
       ) : undefined} />;
   } else {
     screen = (
-      <Today v={v} streak={streak} weights={s.weights} seen={s.seen}
+      <Today v={v} streak={streak} seen={s.seen}
         onDate={setPickDate} onLog={slot => setLog({ slot })} onMeals={toMeals} onAte={slot => ateIt(slot)}
         onUnlog={(slot, id) => dispatch({ type: 'unlogFood', day: date, slot, id })}
         onWater={d => dispatch({ type: 'water', day: date, delta: d })}

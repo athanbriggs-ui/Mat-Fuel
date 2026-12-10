@@ -2,15 +2,15 @@
 import { useState } from 'react';
 import { betweenMatches, clock, refuelFor } from '../lib/refuel';
 
-export function RefuelCard({ weighIn, firstMatch }: { weighIn?: string; firstMatch?: string }) {
+export function RefuelCard({ weighIn, firstMatch, bare }: { weighIn?: string; firstMatch?: string; bare?: boolean }) {
   const [w, setW] = useState(weighIn ?? '');
   const [f, setF] = useState(firstMatch ?? '');
   const [gap, setGap] = useState('');
   const r = refuelFor(w, f);
   const g = Number(gap) > 0 ? betweenMatches(Number(gap)) : null;
   return (
-    <section className="card refuel" aria-labelledby="rf-h">
-      <h2 className="h" id="rf-h">Refuel after weigh-in</h2>
+    <section className={bare ? 'refuel' : 'card refuel'} aria-labelledby={bare ? undefined : 'rf-h'} aria-label={bare ? 'Refuel after weigh-in' : undefined}>
+      {!bare && <h2 className="h" id="rf-h">Refuel after weigh-in</h2>}
       <div className="grid2">
         <div className="field"><label htmlFor="rf-w">Weigh-in</label><input id="rf-w" type="time" value={w} onChange={e => setW(e.target.value)} /></div>
         <div className="field"><label htmlFor="rf-f">First match</label><input id="rf-f" type="time" value={f} onChange={e => setF(e.target.value)} /></div>

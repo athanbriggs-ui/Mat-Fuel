@@ -180,7 +180,7 @@ export function WaterCard({ oz, target, why, onAdd }: { oz: number; target: numb
         <button type="button" className="btn ghost" onClick={() => onAdd(16)}>+16 oz</button>
         <button type="button" className="btn ghost" onClick={() => onAdd(-8)} disabled={oz <= 0}>−8 oz</button>
       </div>
-      <p className="notice"><b>Why this amount:</b> {why}</p>
+      <details className="why-more"><summary>Why {target} oz</summary><p className="notice">{why}</p></details>
     </section>
   );
 }
