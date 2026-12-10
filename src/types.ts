@@ -81,6 +81,7 @@ export interface PantryItem {
   label?: Label;               // per serving, from the package (scanned) or typed in
   source: 'scan' | 'gemini' | 'typed';
   added: string;               // yyyy-mm-dd
+  out?: boolean;               // out of stock for now: kept on the list, left out of meal matching
 }
 
 /** An option card as the carousel shows it: from the built-in library or from Gemini. */

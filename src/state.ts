@@ -121,6 +121,7 @@ export type Action =
   | { type: 'pantryRemove'; id: string }
   | { type: 'pantryLabel'; id: string; serving: string; label: Label | null }
   | { type: 'pantryClear' }
+  | { type: 'pantryOut'; id: string; out: boolean }
   | { type: 'resetDay'; day: string }
   | { type: 'theme'; theme: Theme }
   | { type: 'season'; key: string; id: string }
@@ -263,6 +264,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'pantryAdd': return withPantry(s, mergeItems(s.pantry, a.items));
     case 'pantryRemove': return withPantry(s, s.pantry.filter(x => x.id !== a.id));
     case 'pantryClear': return withPantry(s, []);
+    case 'pantryOut': return withPantry(s, s.pantry.map(x => (x.id === a.id ? (a.out ? { ...x, out: true } : (({ out: _o, ...rest }) => rest)(x)) : x)));
     case 'pantryLabel': return { ...s, pantry: s.pantry.map(x => {
       if (x.id !== a.id) return x;
       const { label: _l, serving: _s, ...rest } = x;

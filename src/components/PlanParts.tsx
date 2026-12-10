@@ -128,11 +128,12 @@ export function TotalsCard({ totals, target, timing, phase, bigCut, onReset, ext
   );
 }
 
-export function MealSection({ dayId, slot, options: given, selected, ate, canEat, onPlan, onAte, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason }: {
+export function MealSection({ dayId, slot, options: given, selected, ate, canEat, onPlan, onAte, onRecycle, onCustom, busy, msg, canAi, pantryOnly, onAnyFood, season, onSeason, isSaved, onSave }: {
   dayId: string; slot: ScaledSlot; options: ShownOption[]; selected?: string; ate: boolean; canEat: boolean;
   onPlan: (key: string) => void; onAte: (key: string) => void; onRecycle: () => void; onCustom: () => void; busy: boolean; msg?: string; canAi: boolean;
   pantryOnly?: boolean; onAnyFood?: () => void;
   season?: Record<string, string>; onSeason?: (key: string, id: string) => void;
+  isSaved?: (o: ShownOption) => boolean; onSave?: (o: ShownOption) => void;
 }) {
   const t = slot.target, m = slot.mult;
   const headId = `meal-${dayId}-${slot.id}`;
@@ -157,7 +158,7 @@ export function MealSection({ dayId, slot, options: given, selected, ate, canEat
       </div>
       <p className="meal-why"><b>Why this meal:</b> {slot.why}</p>
       {options.length > 0
-        ? <Carousel options={options} selected={selected} ate={ate} canEat={canEat} onPlan={onPlan} onAte={onAte} season={season} onSeason={onSeason} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
+        ? <Carousel options={options} selected={selected} ate={ate} canEat={canEat} onPlan={onPlan} onAte={onAte} season={season} onSeason={onSeason} isSaved={isSaved} onSave={onSave} label={`${slot.label} options`} resetKey={`${dayId}:${options.map(o => o.key).join(',')}`} />
         : pantryOnly
           ? <p className="notice warn meal-msg">Nothing in your pantry makes this meal yet. {canAi ? 'Tap New options to ask Gemini for one from your pantry, add' : 'Add'} foods in Pantry, or{' '}
               <button type="button" className="linkbtn inline" onClick={onAnyFood}>show ideas with any foods</button>.</p>

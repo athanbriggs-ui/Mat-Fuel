@@ -33,7 +33,7 @@ import { EventPage, ScheduleMain, WeekPage } from './components/ScheduleTab';
 import { MeMain, WeightPage } from './components/Me';
 import { LogSheet } from './components/LogSheet';
 import { FoodTab } from './components/Food';
-import type { Candidate } from './lib/logfood';
+import { fromMine, type Candidate } from './lib/logfood';
 import { TabBar } from './components/TabBar';
 import { niceDate } from './lib/schedule';
 
@@ -85,6 +85,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   const [msgs, setMsgs] = useState<Record<string, string>>({});
   const [toast, setToast] = useState('');
   const [custom, setCustom] = useState<string | null>(null);   // slot id with the "own meal" sheet open
+  const [editMine, setEditMine] = useState<string | undefined>();   // the saved meal opened from My meals to change
   const [log, setLog] = useState<{ slot?: string; pick?: Candidate; scan?: boolean } | null>(null);
   const [greet, setGreet] = useState(!greeted);   // the three reminders, once each time the app opens (not again after the coach portal)
   const [planTip, setPlanTip] = useState(false);
@@ -266,6 +267,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
         onRemove={id => dispatch({ type: 'pantryRemove', id })}
         used={brands.used} onLabel={(id, serving, label) => { dispatch({ type: 'pantryLabel', id, serving, label }); say(label ? 'Label saved. Meals with this food use it now.' : 'Label removed.'); }}
         onClear={() => dispatch({ type: 'pantryClear' })}
+        onOut={(id, out) => { dispatch({ type: 'pantryOut', id, out }); say(out ? 'Marked out of stock. Meal ideas skip it for now.' : 'Back in stock.'); }}
         onOnly={only => { setAnyFood(new Set()); dispatch({ type: 'profile', profile: { ...profile, pantry: { only } } }); }} />
     );
   } else if (route.tab === 'meals' && route.sub === 'mine') {
@@ -273,7 +275,9 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
     screen = (
       <MyMeals mine={Object.values(s.mine)} slotLabel={`${cur.label}, ${relDay(date, today).toLowerCase()}`}
         onPlan={key => { const m = s.mine[key]; if (m) { addMine(m, cur.id); if (!s.seen.planTip) { dispatch({ type: 'seen', key: 'planTip' }); setPlanTip(true); } say(`Planned for ${cur.label.toLowerCase()}.`); } }}
-        onNew={() => setCustom(cur.id)} onDelete={key => dispatch({ type: 'unmine', key })} />
+        onLog={key => { const m = s.mine[key]; if (m) { if (date > today) setPickDate(today); setLog({ slot: cur.id, pick: fromMine(m) }); } }}
+        onEdit={key => { setEditMine(key); setCustom(cur.id); }}
+        onNew={() => { setEditMine(undefined); setCustom(cur.id); }} onDelete={key => dispatch({ type: 'unmine', key })} />
     );
   } else if (route.tab === 'meals') {
     screen = (
@@ -281,7 +285,14 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
         pantryOnly={id => use.only && !anyFood.has(`${date}:${id}`)}
         onAnyFood={id => { setAnyFood(a => new Set(a).add(`${date}:${id}`)); dispatch({ type: 'shown', day: date, slots: { [id]: { keys: [], off: 0 } } }); }}
         onPlan={planIt} onAte={ateIt} onRecycle={ids => void recycle(ids)} onCustom={id => setCustom(id)}
-        season={s.season} onSeason={(key, id) => dispatch({ type: 'season', key, id })} />
+        season={s.season} onSeason={(key, id) => dispatch({ type: 'season', key, id })}
+        isSaved={o => Object.values(s.mine).some(m => m.name.toLowerCase() === o.name.toLowerCase())}
+        onSave={o => {
+          const key = `my:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+          dispatch({ type: 'mine', meal: { key, name: o.name, lines: o.lines, P: o.macros.P, C: o.macros.C, F: o.macros.F, why: o.why,
+            ...(o.grams ? { grams: o.grams } : {}), ...(o.fiber != null ? { fiber: o.fiber } : {}), ...(o.Na != null ? { Na: o.Na } : {}), ...(o.detail ? { detail: o.detail } : {}) } });
+          say(`Saved to My meals. Log it any time from Food or the + button.`);
+        }} />
     );
   } else if (route.tab === 'schedule' && route.sub === 'week') {
     screen = <WeekPage sched={s.sched} weight={profile.weight} onSched={sched => dispatch({ type: 'sched', sched })} say={say} />;
@@ -378,9 +389,13 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
           onClose={() => setLog(null)} />
       )}
       {customSlot && (
-        <CustomMealSheet slot={customSlot} saved={Object.values(s.mine)} canAi={canAi} profile={profile} foods={plan.foods}
-          onClose={() => setCustom(null)}
-          onSave={meal => { addMine(meal, customSlot.id); setCustom(null); say('Saved to your meals and planned. Tap Ate this once you’ve eaten it.'); }}
+        <CustomMealSheet slot={customSlot} saved={Object.values(s.mine)} canAi={canAi} profile={profile} foods={plan.foods} edit={editMine}
+          onClose={() => { setCustom(null); setEditMine(undefined); }}
+          onSave={meal => {
+            if (editMine) { dispatch({ type: 'mine', meal }); say('Saved.'); }
+            else { addMine(meal, customSlot.id); say('Saved to your meals and planned. Tap Ate this once you’ve eaten it.'); }
+            setCustom(null); setEditMine(undefined);
+          }}
           onAdd={key => { const meal = s.mine[key]; if (meal) { addMine(meal, customSlot.id); setCustom(null); } }}
           onDelete={key => dispatch({ type: 'unmine', key })} />
       )}

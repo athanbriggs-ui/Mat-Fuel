@@ -87,6 +87,14 @@ describe('meal ideas from the pantry', () => {
     expect(fromPantry(plan.options.d2, use)).toBe(false);       // needs beef
     expect(makeable(plan, use)).toEqual(expect.arrayContaining(['d1', 't2', 'p3', 'mx3']));
   });
+  it('an out-of-stock item doesn’t count for matching or go to Gemini', () => {
+    const out = pantry.map(it => (it.name === 'broccoli' ? { ...it, out: true } : it));
+    const use = pantryUse(out, true);
+    expect(fromPantry(plan.options.d1, use)).toBe(false);       // broccoli is out
+    expect(use.count).toBe(pantry.length - 1);
+    expect(pantryForAi(out).map(x => x.name)).not.toContain('broccoli');
+    expect(pantryUse(pantry.map(it => ({ ...it, out: true })), true).only).toBe(false);   // all out: nothing to limit to
+  });
   it('pantry only: just the meals it makes', () => {
     const pool = rankedPool('break', slot('break', 'din'), { ...prof, pantryUse: pantryUse(pantry, true) }, plan);
     expect(pool.ids).toContain('d1');

@@ -9,13 +9,14 @@ import { todayIso } from '../lib/schedule';
 import { ScanSheet } from './Scanner';
 import { Barcode, Camera, Left, Sparkle } from './Icons';
 
-export function PantryView({ items, profile, plan, canAi, onBack, head, onAdd, onRemove, onClear, onOnly, say, used = {}, onLabel }: {
+export function PantryView({ items, profile, plan, canAi, onBack, head, onAdd, onRemove, onClear, onOnly, say, used = {}, onLabel, onOut }: {
   items: PantryItem[]; profile: Profile; plan: Plan; canAi: boolean;
   used?: Record<string, string>; onLabel?: (id: string, serving: string, label: Label | null) => void;
   onBack?: () => void; head?: ReactNode;   // inside the Meals tab: its header instead of a back button
-  onAdd: (items: PantryItem[]) => void; onRemove: (id: string) => void; onClear: () => void;
+  onAdd: (items: PantryItem[]) => void; onRemove: (id: string) => void; onClear: () => void; onOut?: (id: string, out: boolean) => void;
   onOnly: (only: boolean) => void; say: (m: string) => void;
 }) {
+  const [armed, setArmed] = useState('');   // the item whose × was tapped once (tap "Remove?" to confirm)
   const [scan, setScan] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'' | 'text' | 'photo'>('');
@@ -168,9 +169,9 @@ export function PantryView({ items, profile, plan, canAi, onBack, head, onAdd, o
             <h3 className="pg-h">{g.label} <span className="tnum">{g.list.length}</span></h3>
             <ul className="plist">
               {g.list.map(it => (
-                <li key={it.id}>
+                <li key={it.id} className={it.out ? 'out' : undefined}>
                   <span className="pl-main">
-                    <span className="pl-name">{it.name}{it.amount ? <span className="sub"> · {it.amount}</span> : null}{foodsIn(it.name).some(f => !BASIC_FOODS.has(f)) ? <span className="pl-plan" title="Used by the plan’s built-in meals"> · in the plan</span> : null}</span>
+                    <span className="pl-name">{it.out && <span className="st-tag">Out</span>} {it.name}{it.amount ? <span className="sub"> · {it.amount}</span> : null}{foodsIn(it.name).some(f => !BASIC_FOODS.has(f)) ? <span className="pl-plan" title="Used by the plan’s built-in meals"> · in the plan</span> : null}</span>
                     {(it.brand || it.label) && (
                       <span className="pl-sub tnum">{[it.brand, it.label ? `${it.serving ? `per ${it.serving}: ` : ''}${it.label.kcal} cal · ${it.label.P}P ${it.label.C}C ${it.label.F}F${it.label.fiber != null ? ` · ${it.label.fiber} g fiber` : ''}${it.label.Na != null ? ` · ${it.label.Na} mg sodium` : ''}` : ''].filter(Boolean).join(' · ')}</span>
                     )}
@@ -179,7 +180,12 @@ export function PantryView({ items, profile, plan, canAi, onBack, head, onAdd, o
                     ))}
                     {onLabel && foodsIn(it.name).some(f => !BASIC_FOODS.has(f)) && <LabelEditor item={it} onSave={(sv, l) => onLabel(it.id, sv, l)} />}
                   </span>
-                  <button type="button" className="xbtn" aria-label={`Remove ${it.name}`} onClick={() => onRemove(it.id)}>×</button>
+                  <span className="pl-acts">
+                    {onOut && <button type="button" className="btn ghost sm" aria-pressed={!!it.out} onClick={() => onOut(it.id, !it.out)}>{it.out ? 'Back in stock' : 'Out of stock'}</button>}
+                    {armed === it.id
+                      ? <button type="button" className="btn danger sm" onClick={() => { onRemove(it.id); setArmed(''); }}>Remove?</button>
+                      : <button type="button" className="xbtn" aria-label={`Remove ${it.name}`} onClick={() => setArmed(it.id)}>×</button>}
+                  </span>
                 </li>
               ))}
             </ul>

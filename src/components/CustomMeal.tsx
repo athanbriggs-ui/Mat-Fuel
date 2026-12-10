@@ -12,9 +12,10 @@ const r0 = Math.round;
 const newKey = () => `my:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const numOk = (s: string, hi: number) => s.trim() !== '' && Number.isFinite(+s) && +s >= 0 && +s <= hi;
 
-export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, onAdd, onDelete, onClose }: {
+export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, onAdd, onDelete, onClose, edit: editFirst }: {
   slot: ScaledSlot; saved: AiOption[]; canAi: boolean; profile: Profile; foods: Plan['foods'];
   onSave: (m: AiOption) => void; onAdd: (key: string) => void; onDelete: (key: string) => void; onClose: () => void;
+  edit?: string;   // open with this saved meal ready to change
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [pick, setPick] = useState('');
@@ -63,6 +64,7 @@ export function CustomMealSheet({ slot, saved, canAi, profile, foods, onSave, on
     const s = saved.find(x => x.key === k); if (!s) return;
     setEditKey(k); setName(s.name); setText(s.lines.join('\n')); setLines(s.lines); keep(s); fill(s); setMsg(null);
   };
+  useEffect(() => { if (editFirst) edit(editFirst); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => {
     if (!m || !canSave) return;
     const ls = lines && lines.length ? lines : mealLines(text);

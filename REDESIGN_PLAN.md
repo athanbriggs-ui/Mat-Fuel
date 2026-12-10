@@ -74,7 +74,7 @@ Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plu
 - Server: search needs the worker redeployed (owner action, see README). Until then the logger says so and still
   offers Recent, Favorites, My meals, the built-in list, typed numbers and describe-it.
 
-### Phase 3: Meals and navigation (P2)
+### Phase 3: Meals and navigation (P2) — done Dec 10
 - Meals keeps **Ideas · My meals · Pantry**. Ideas: one day picker (sheet, not a chip row) and one meal picker;
   remove Previous/Next buttons; 3 cards then "More ideas". Cards: name, calories, P/C/F, weight; ingredients,
   seasoning and why behind *Details*; actions **Plan it · Ate this · Save**.

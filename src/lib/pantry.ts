@@ -110,8 +110,9 @@ export interface PantryUse { have: Set<string>; only: boolean; count: number }
 /** What the meal planner needs from the pantry: the built-in foods it covers, and whether to use only those. */
 export function pantryUse(items: PantryItem[], only: boolean): PantryUse {
   const have = new Set<string>(BASIC_FOODS);
-  for (const it of items) for (const f of foodsIn(it.name)) have.add(f);
-  return { have, only: only && items.length > 0, count: items.length };
+  const inStock = items.filter(it => !it.out);
+  for (const it of inStock) for (const f of foodsIn(it.name)) have.add(f);
+  return { have, only: only && inStock.length > 0, count: inStock.length };
 }
 
 /** Can this built-in option be made from the pantry? */
@@ -124,7 +125,7 @@ export function makeable(plan: Plan, use: Pick<PantryUse, 'have'>): OptionId[] {
 }
 
 /** The pantry as the team server gets it: names and label numbers, nothing else. */
-export const pantryForAi = (items: PantryItem[]) => items.slice(0, 120).map(it => ({
+export const pantryForAi = (items: PantryItem[]) => items.filter(it => !it.out).slice(0, 120).map(it => ({
   name: it.name.slice(0, 60),
   ...(it.serving ? { serving: it.serving.slice(0, 40) } : {}),
   ...(it.label ? { P: it.label.P, C: it.label.C, F: it.label.F } : {}),

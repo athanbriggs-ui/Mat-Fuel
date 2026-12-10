@@ -609,8 +609,9 @@ button.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
 .opt-state{flex:none;display:inline-flex;align-items:center;gap:4px;border:2px solid var(--stroke);border-radius:var(--r-tag);padding:1px 9px 1px 6px;font-size:12.5px;font-weight:750;background:var(--yellow);color:var(--pop-ink);white-space:nowrap}
 .opt-state svg{width:14px;height:14px}
 .opt.ate .opt-state{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.opt-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opt-acts.one{grid-template-columns:1fr}
+.opt-acts{display:grid;grid-template-columns:1fr 1.15fr 0.85fr;gap:8px}
+.opt-acts.two{grid-template-columns:1fr 1fr}
+.opt-acts .btn{padding:0 8px}
 
 /* ---------- Schedule ---------- */
 .nextw{position:relative;gap:4px;padding-right:44px;background:var(--yellow);color:var(--pop-ink)}
@@ -718,3 +719,19 @@ button.chip[aria-pressed="true"] small{color:inherit;opacity:.8}
 .starlink[aria-pressed="true"] svg{fill:var(--yellow)}
 .btn[aria-pressed="true"] svg{fill:var(--yellow)}
 @media (max-width:350px){.tabbar .tb{font-size:11px}.tabbar .tb-i{width:40px}.tabbar-in{grid-template-columns:1fr 1fr 1fr 62px 1fr 1fr}.fab{width:56px;height:56px}}
+
+/* ---------- Meals (Phase 3) ---------- */
+.pickers{gap:10px}
+.pickers select{min-height:46px}
+.allnew{align-self:center}
+.opt-ings>summary .tnum{color:var(--muted);font-weight:600}
+.opt-ings[open]{display:flex;flex-direction:column;gap:8px}
+.opt-ings .opt-why{margin-top:0}
+.empty-card{display:flex;flex-direction:column;gap:12px;border:1.5px dashed var(--line);border-radius:16px;padding:18px 16px;background:var(--surface)}
+.empty-card h2{margin:0;font-family:var(--f-display);font-stretch:110%;font-size:21px}
+.empty-card p{margin:0}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.mymeals .row2+.row2{margin-top:-2px}
+.plist li.out .pl-name{color:var(--muted)}
+.pl-acts{display:flex;align-items:center;gap:4px;flex:none}
+.pl-acts .btn.sm{min-height:40px;font-size:13px;padding:0 10px}

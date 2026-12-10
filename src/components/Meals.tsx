@@ -1,7 +1,7 @@
 // Meals: plan ahead from the ideas for each meal (any of the next days), keep your own meals, and the pantry.
 // Planning a meal doesn't count it: that happens when the wrestler taps "Ate this".
 import type { ReactNode } from 'react';
-import type { AiOption } from '../types';
+import type { AiOption, ShownOption } from '../types';
 import { dayExtras, dayTotals, fmt, kcalOf } from '../lib/calc';
 import { addDays, isoDate, parseDate } from '../lib/profile';
 import { dayInfo, KIND_SHORT, niceDate } from '../lib/schedule';
@@ -9,7 +9,6 @@ import { personalize } from '../lib/text';
 import { go } from '../lib/route';
 import type { DayView } from './Today';
 import { MealSection } from './PlanParts';
-import { Recycle, Sparkle } from './Icons';
 import { useState } from 'react';
 
 const shift = (iso: string, n: number) => isoDate(addDays(parseDate(iso)!, n));
@@ -27,11 +26,12 @@ export function MealsHead({ sub }: { sub: 'ideas' | 'mine' | 'pantry' }) {
   );
 }
 
-export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOnly, onAnyFood, onPlan, onAte, onRecycle, onCustom, season, onSeason }: {
+export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOnly, onAnyFood, onPlan, onAte, onRecycle, onCustom, season, onSeason, isSaved, onSave }: {
   v: DayView; slot: string; onSlot: (id: string) => void; onDate: (d: string) => void; canAi: boolean;
   busy: Record<string, boolean>; msgs: Record<string, string>; pantryOnly: (slot: string) => boolean; onAnyFood: (slot: string) => void;
   onPlan: (slot: string, key: string) => void; onAte: (slot: string, key: string) => void; onRecycle: (ids: string[]) => void; onCustom: (slot: string) => void;
   season: Record<string, string>; onSeason: (key: string, id: string) => void;
+  isSaved: (o: ShownOption) => boolean; onSave: (o: ShownOption) => void;
 }) {
   const { date, today, dp, ds } = v;
   const slots = dp.slots;
@@ -43,34 +43,26 @@ export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOn
   // the planned day adds up as meals are planned: calories, fiber and sodium
   const pfs = dayExtras(slots, v.planned);
   const pk = dayTotals(slots, Object.fromEntries(Object.entries(v.planned).map(([k, o]) => [k, o?.macros]))).kcal;
+  const dayName = (d: string) => (d === today ? 'Today' : d === shift(today, 1) ? 'Tomorrow' : niceDate(d, { weekday: 'short', month: 'short', day: 'numeric' }));
   return (
     <main className="app tabbed">
       <MealsHead sub="ideas" />
-      <div className="chips one daychips" role="radiogroup" aria-label="Which day">
-        {days.map(d => {
-          const k = dayInfo(d).kind;
-          return (
-            <button key={d} type="button" className={`chip dchip k-${k}`} role="radio" aria-checked={d === date} aria-pressed={d === date} onClick={() => onDate(d)}>
-              <b>{d === today ? 'Today' : d === shift(today, 1) ? 'Tomorrow' : niceDate(d, { weekday: 'short', day: 'numeric' })}</b>
-              <small>{v.isFlex(d) ? 'Flex' : KIND_SHORT[k]}</small>
-            </button>
-          );
-        })}
+      <div className="grid2 pickers">
+        <div className="field">
+          <label htmlFor="mi-day">Day</label>
+          <select id="mi-day" value={date} onChange={e => onDate(e.target.value)}>
+            {days.map(d => <option key={d} value={d}>{dayName(d)} · {v.isFlex(d) ? 'Flex' : KIND_SHORT[dayInfo(d).kind]}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="mi-meal">Meal</label>
+          <select id="mi-meal" value={cur?.id} onChange={e => onSlot(e.target.value)}>
+            {slots.map(s => <option key={s.id} value={s.id}>{s.label}{ds.ate[s.id] ? ' · eaten' : ds.sel[s.id] ? ' · planned' : ''}</option>)}
+          </select>
+        </div>
       </div>
-      <p className="fine">{date < today ? 'A day that’s gone: mark what you ate.' : 'Plan meals ahead, then tap Ate this once you’ve eaten. Planned meals don’t count until then.'}</p>
-
-      <div className="chips one slotchips" role="radiogroup" aria-label="Which meal">
-        {slots.map(s => {
-          const st = ds.ate[s.id] ? ' · ate' : ds.sel[s.id] ? ' · planned' : '';
-          return <button key={s.id} type="button" className={`chip${st ? ' has' : ''}`} role="radio" aria-checked={s.id === cur.id} aria-pressed={s.id === cur.id} onClick={() => onSlot(s.id)}>{s.label}{st && <small>{st}</small>}</button>;
-        })}
-      </div>
-
-      {pfs.any && (
-        <p className="fuel-line tnum fuel-fs plan-fs" aria-label="The planned day adds up to">
-          <span><b>Planned day</b></span><span>{fmt(pk)} cal</span><span>fiber {Math.round(pfs.fiber * 10) / 10} g</span><span>sodium {fmt(pfs.Na)} mg</span>
-        </p>
-      )}
+      <p className="fine">{date < today ? 'A day that’s gone: mark what you ate.' : 'Plan it saves a meal for later; it counts once you tap Ate this.'}
+        {pfs.any && <span className="tnum"> Planned so far: {fmt(pk)} cal · fiber {Math.round(pfs.fiber * 10) / 10} g · sodium {fmt(pfs.Na)} mg.</span>}</p>
 
       {cur && (
         <MealSection key={`${date}:${cur.id}`} dayId={date} slot={{ ...cur, why: personalize(cur.why, v.nums) }} options={v.shown[i]}
@@ -79,44 +71,54 @@ export function MealIdeas({ v, slot, onSlot, onDate, canAi, busy, msgs, pantryOn
           pantryOnly={pantryOnly(cur.id)} onAnyFood={() => onAnyFood(cur.id)}
           onPlan={key => onPlan(cur.id, key)} onAte={key => onAte(cur.id, key)}
           onRecycle={() => onRecycle([cur.id])} onCustom={() => onCustom(cur.id)}
-          season={season} onSeason={onSeason} />
+          season={season} onSeason={onSeason} isSaved={isSaved} onSave={onSave} />
       )}
 
-      <div className="meal-nav">
-        <button type="button" className="btn ghost sm" disabled={i === 0} onClick={() => onSlot(slots[i - 1].id)}>← {slots[i - 1]?.label ?? 'Previous'}</button>
-        <button type="button" className="btn ghost sm" disabled={i >= slots.length - 1} onClick={() => onSlot(slots[i + 1].id)}>{slots[i + 1]?.label ?? 'Next'} →</button>
-      </div>
-
-      <section className="sec" aria-label="Every meal">
-        <button type="button" className="btn ghost wide" disabled={anyBusy} onClick={() => onRecycle(slots.map(x => x.id))}>
-          {canAi ? <Sparkle /> : <Recycle />}{anyBusy ? 'Finding…' : 'New ideas for every meal this day'}
-        </button>
-        {anyBusy && <p className="notice ai-wait" role="status"><span className="spin" /> Asking Gemini for meals built around your favorites…</p>}
-      </section>
+      <button type="button" className="linkbtn allnew" disabled={anyBusy} onClick={() => onRecycle(slots.map(x => x.id))}>
+        {anyBusy ? 'Finding…' : 'New ideas for every meal this day'}
+      </button>
+      {anyBusy && <p className="notice ai-wait" role="status"><span className="spin" /> Asking Gemini for meals built around your favorites…</p>}
     </main>
   );
 }
 
-export function MyMeals({ mine, slotLabel, onPlan, onNew, onDelete }: {
-  mine: AiOption[]; slotLabel: string; onPlan: (key: string) => void; onNew: () => void; onDelete: (key: string) => void;
+export function MyMeals({ mine, slotLabel, onPlan, onLog, onEdit, onNew, onDelete }: {
+  mine: AiOption[]; slotLabel: string; onPlan: (key: string) => void; onLog: (key: string) => void; onEdit: (key: string) => void; onNew: () => void; onDelete: (key: string) => void;
 }) {
   const [armed, setArmed] = useState('');
   return (
     <main className="app tabbed">
       <MealsHead sub="mine" />
-      <p className="fine">Meals you make often. Count one once, then plan it any day, or log it from the + button.</p>
-      <button type="button" className="btn primary wide" onClick={onNew}>+ Add your own meal</button>
-      {mine.length === 0
-        ? <p className="notice">No meals of your own yet. Add one: type what’s in it and it gets counted for you.</p>
-        : (
+      {mine.length === 0 ? (
+        <div className="empty-card">
+          <h2>Your own meals</h2>
+          <p>Eat the same breakfast most days? Mom’s burrito bowl on Sundays? Save it once and it’s one tap after that.</p>
+          <ol className="steps">
+            <li>Type what’s in it, one food per line (“6 oz chicken”, “1 cup rice”).</li>
+            <li>The app counts the calories, protein, carbs and fat. Check them.</li>
+            <li>Plan it for any meal, or log it from Food or the + button.</li>
+          </ol>
+          <button type="button" className="btn primary wide" onClick={onNew}>+ Add your own meal</button>
+          <p className="fine">You can also tap Save on any meal idea to keep it here.</p>
+        </div>
+      ) : (
+        <>
+          <button type="button" className="btn primary wide" onClick={onNew}>+ Add your own meal</button>
           <ul className="mymeals">
             {mine.map(m => (
               <li key={m.key} className="card">
                 <div className="mm-top"><b>{m.name}</b><span className="kc tnum">{fmt(kcalOf(m))} cal</span></div>
                 <span className="fine tnum">{Math.round(m.P)}P · {Math.round(m.C)}C · {Math.round(m.F)}F</span>
-                {m.lines.length > 0 && <ul className="ings">{m.lines.slice(0, 6).map((l, i) => <li key={i}>{l}</li>)}</ul>}
+                {m.lines.length > 0 && (
+                  <details className="opt-more"><summary>What’s in it · {m.lines.length} {m.lines.length === 1 ? 'food' : 'foods'}</summary>
+                    <ul className="ings">{m.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></details>
+                )}
                 <div className="row2">
                   <button type="button" className="btn ghost sm" onClick={() => onPlan(m.key)}>Plan for {slotLabel.toLowerCase()}</button>
+                  <button type="button" className="btn primary sm" onClick={() => onLog(m.key)}>Log it</button>
+                </div>
+                <div className="row2">
+                  <button type="button" className="btn ghost sm" onClick={() => onEdit(m.key)}>Edit</button>
                   <button type="button" className="btn danger sm" onClick={() => { if (armed === m.key) { onDelete(m.key); setArmed(''); } else setArmed(m.key); }}>
                     {armed === m.key ? 'Tap again to delete' : 'Delete'}
                   </button>
@@ -124,7 +126,8 @@ export function MyMeals({ mine, slotLabel, onPlan, onNew, onDelete }: {
               </li>
             ))}
           </ul>
-        )}
+        </>
+      )}
     </main>
   );
 }
