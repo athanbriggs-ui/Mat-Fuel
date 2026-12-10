@@ -40,7 +40,7 @@ the coach code, editable personal schedule (usual week, one-off changes, extras,
 | Weight | Working | `WeightLog.tsx`, Me › Weight | Also a row on Today (to remove) |
 | Coach view | Working, bare | `Coach.tsx` | Empty state doesn't explain what is shared, or how |
 | Onboarding | Working | `Onboarding.tsx` | 4 steps + plan. Step 1 is free typing |
-| Theme | Working | `styles.css` tokens | Light/dark tokens exist; Shantell numbers, wobbly radii, heavy outlines everywhere |
+| Theme | Working | `styles.css` tokens | Light/dark tokens exist; Shantell numbers, wobbly radii, heavy outlines everywhere (fixed in Phase 6) |
 | Reminders on open | Working | `Reminders.tsx` | Modal every app open |
 
 Risks: `App.tsx` holds most state wiring (371 lines). Changing the routes must keep old hashes working (bookmarks,
@@ -97,7 +97,12 @@ Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plu
   and the too-fast warning.
 - Reminders modal: once a day instead of every open (still shows the two team reminders).
 
-### Phase 6: Design system pass (P4)
+### Phase 6: Design system pass (P4) — done Dec 10
+Built as shared CSS tokens and classes (`.card`, `.btn` primary / default / ghost / danger with a clear disabled state,
+`.seg`, `.chip`, `.field`) used by every screen, plus `src/lib/contrast.test.ts`. The screens were not rewritten into
+new React components; that can follow screen by screen if wanted.
+
+Original plan:
 - Tokens: spacing scale (4/8/12/16/24/32), radii (card 16, control 12, chip 999), one border weight, one shadow
   for primary actions only. Numbers in Figtree with `tabular-nums`; Archivo for headings.
 - Shared components: `Card`, `Button` (primary / secondary / tertiary / destructive, clear disabled), `Progress`,
