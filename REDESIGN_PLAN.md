@@ -81,7 +81,7 @@ Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plu
 - My meals: better empty state; list with Plan / Log / Edit / Delete.
 - Pantry: add **out of stock** toggle (out-of-stock items don't count for pantry matching); quantity stays optional.
 
-### Phase 4: Me as a hub (P2)
+### Phase 4: Me as a hub (P2) — done Dec 10
 - Split `ProfileView` into sub-pages under `#me/<page>`: My goals (weight goal, goals) · Nutrition targets ·
   Weight · Practice & hydration (water, carb split, salt cut) · Food preferences · Reminders · AI meal ideas ·
   Team & privacy (share with coach, Munchmark, coach portal) · Appearance · Start over.

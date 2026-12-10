@@ -1,9 +1,7 @@
-// Me: your numbers, your weight (its own page), every setting, and the coach portal (it shows nothing without the coach code).
-import type { ReactNode } from 'react';
+// Me: your numbers and a hub of short pages: weight, goals, targets, practice, food, reminders, AI, team and privacy, appearance.
 import type { Profile } from '../types';
-import type { Theme } from '../state';
 import type { Targets } from '../lib/profile';
-import { prettyDate } from '../lib/profile';
+import { GOALS, prettyDate } from '../lib/profile';
 import { fmt } from '../lib/calc';
 import { niceDate } from '../lib/schedule';
 import { shareAvailable } from '../lib/share';
@@ -25,10 +23,9 @@ function Row({ href, title, sub, extra }: { href: string; title: string; sub: st
   );
 }
 
-export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWeight, munch }: {
-  profile: Profile; t: Targets; theme: Theme; onTheme: (t: Theme) => void; streakOn: boolean; onStreak: (on: boolean) => void; lastWeight?: string;
-  munch?: ReactNode;   // the Munchmark link section, when the team server is set up
-}) {
+export function MeMain({ profile, t, lastWeight }: { profile: Profile; t: Targets; lastWeight?: string }) {
+  const n = profile.goals.filter(g => GOALS.some(x => x.id === g)).length;
+  const goals = n ? `${n} goal${n > 1 ? 's' : ''} picked` : '';
   return (
     <main className="app tabbed">
       <div className="tab-head"><h1>Me</h1></div>
@@ -39,9 +36,10 @@ export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWei
           <span className="chip tnum">{t.P}P · {t.C}C · {t.F}F</span>
           <span className="chip tnum">{t.waterOz} oz water</span>
         </div>
-        <a className="linkbtn" href="#me/plan/ps-targets">How these are worked out</a>
+        <a className="linkbtn" href="#me/targets">How these are worked out</a>
       </section>
 
+      <h2 className="h me-group">You</h2>
       <ul className="melist">
         <li>
           <a href="#me/weight" className="me-weight">
@@ -50,43 +48,26 @@ export function MeMain({ profile, t, theme, onTheme, streakOn, onStreak, lastWei
             <Right width={18} height={18} />
           </a>
         </li>
-        <Row href="#me/plan/ps-weight" title="Weight goal" sub="Your goal weight and when you want to be there" />
-        <Row href="#me/plan/ps-targets" title="Daily targets" sub="Calories, protein, carbs and fat; auto or your own" />
-        <Row href="#me/plan/ps-lean" title="Leniency" sub="A flex day each week" extra={profile.leniency.level ? 'On' : 'Off'} />
-        <Row href="#me/plan/ps-water" title="Water and carb timing" sub="Your water baseline and carbs before practice" />
-        <Row href="#me/plan/ps-food" title="Food" sub="Favorites, foods to avoid, sweet or savory, goals" />
-        <Row href="#me/plan/ps-remind" title="Reminders" sub="Shown when you open the app" />
-        {aiAvailable() && <Row href="#me/plan/ps-ai" title="AI meal ideas" sub="Gemini builds meals around your favorites" extra={profile.ai.on ? 'On' : 'Off'} />}
-        {shareAvailable() && <Row href="#me/plan/ps-share" title="Share with my coach" sub="Send your log to your coach" extra={profile.share.on ? 'On' : 'Off'} />}
+        <Row href="#me/goals" title="My goals" sub="Goal weight, the date, and what you’re working on" extra={goals} />
       </ul>
 
-      {munch}
+      <h2 className="h me-group">Your plan</h2>
+      <ul className="melist">
+        <Row href="#me/targets" title="Nutrition targets" sub="Calories, protein, carbs, fat and a flex day" extra={Object.keys(profile.custom).some(k => k !== 'waterOz') ? 'Custom' : 'Auto'} />
+        <Row href="#me/practice" title="Practice and hydration" sub="Water, carbs before practice, optional salt" extra={`${profile.carbSplit}:${100 - profile.carbSplit}`} />
+        <Row href="#me/food" title="Food preferences" sub="Favorites, foods to avoid, sweet or savory" />
+        <Row href="#me/reminders" title="Reminders" sub="Shown when you open the app" />
+        {aiAvailable() && <Row href="#me/ai" title="AI meal ideas" sub="Gemini builds meals around your favorites" extra={profile.ai.on ? 'On' : 'Off'} />}
+      </ul>
 
-      <section className="psec" aria-labelledby="me-streak">
-        <h2 className="h" id="me-streak">Streak</h2>
-        <label className="check-row">
-          <input type="checkbox" checked={streakOn} onChange={e => onStreak(e.target.checked)} />
-          <span>Show my streak <span className="hint">(days in a row you ate at least half your meals)</span></span>
-        </label>
-      </section>
-
-      <section className="psec" aria-labelledby="me-look">
-        <h2 className="h" id="me-look">Light or dark</h2>
-        <div className="seg" role="group" aria-labelledby="me-look">
-          {(['auto', 'light', 'dark'] as Theme[]).map(x => (
-            <button key={x} type="button" aria-pressed={theme === x} onClick={() => onTheme(x)}>{x === 'auto' ? 'Auto' : x === 'light' ? 'Light' : 'Dark'}</button>
-          ))}
-        </div>
-      </section>
-
-      <section className="psec" aria-labelledby="me-coach">
-        <h2 className="h" id="me-coach">For coaches</h2>
-        <p className="fine">The coach portal shows the logs wrestlers chose to share. It needs the coach code; without it, it shows nothing.</p>
-        <a className="btn ghost" href="#coach">Open the coach portal</a>
-      </section>
+      <h2 className="h me-group">App</h2>
+      <ul className="melist">
+        <Row href="#me/team" title="Team and privacy" sub="Share with your coach, Munchmark, coach portal" extra={shareAvailable() ? (profile.share.on ? 'Sharing' : 'Private') : ''} />
+        <Row href="#me/look" title="Appearance" sub="Light or dark, streak" />
+      </ul>
 
       <p className="fine">Your plan, meals and weights stay on this phone. Nothing goes to your coach unless you turn on sharing.</p>
-      <a className="linkbtn" href="#me/plan/ps-reset">Start over</a>
+      <a className="linkbtn" href="#me/reset">Start over</a>
     </main>
   );
 }

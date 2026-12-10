@@ -303,11 +303,23 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
       onOpenDay={d => { setPickDate(d); go('#today'); }} />;
   } else if (route.tab === 'me' && route.sub === 'weight') {
     screen = <WeightPage today={today} weights={s.weights} goal={profile.goalWeight} onSave={saveWeight} />;
-  } else if (route.tab === 'me' && route.sub === 'plan') {
+  } else if (route.tab === 'me' && route.sub === 'page') {
     bar = false;
     screen = (
-      <ProfileView key={route.focus ?? ''} focus={route.focus} profile={profile} theme={s.theme} shareStatus={share.status}
+      <ProfileView key={route.page + (route.focus ?? '')} page={route.page} focus={route.focus} profile={profile} theme={s.theme} shareStatus={share.status}
         onTheme={theme => dispatch({ type: 'theme', theme })}
+        streakOn={s.streakOn} onStreak={on => dispatch({ type: 'streakOn', on })}
+        munch={linkAvailable() ? (
+        <MunchLinkBox link={s.munch} err={munch.err} say={say}
+          onConnect={code => dispatch({ type: 'munchLink', code })}
+          onCheck={() => { void munch.pull(); say('Checking Munchmark…'); }}
+          onDisconnect={() => {
+            const old = s.munch?.code;
+            dispatch({ type: 'munchLink', code: null });
+            if (old) void forgetBox(old).catch(() => {});
+            say('Disconnected. Foods already brought over stay. Turn it off in Munchmark too.');
+          }} />
+      ) : undefined}
         onSave={(p, quiet) => {
           dispatch({ type: 'profile', profile: p });
           if (profile.share.on && !p.share.on) {
@@ -328,20 +340,8 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
     );
   } else if (route.tab === 'me') {
     const last = Object.keys(s.weights).sort().at(-1);
-    screen = <MeMain profile={profile} t={targets} theme={s.theme} onTheme={theme => dispatch({ type: 'theme', theme })}
-      streakOn={s.streakOn} onStreak={on => dispatch({ type: 'streakOn', on })}
-      lastWeight={last ? `${s.weights[last]} lb on ${last === today ? 'today' : niceDate(last)}` : undefined}
-      munch={linkAvailable() ? (
-        <MunchLinkBox link={s.munch} err={munch.err} say={say}
-          onConnect={code => dispatch({ type: 'munchLink', code })}
-          onCheck={() => { void munch.pull(); say('Checking Munchmark…'); }}
-          onDisconnect={() => {
-            const old = s.munch?.code;
-            dispatch({ type: 'munchLink', code: null });
-            if (old) void forgetBox(old).catch(() => {});
-            say('Disconnected. Foods already brought over stay. Turn it off in Munchmark too.');
-          }} />
-      ) : undefined} />;
+    screen = <MeMain profile={profile} t={targets}
+      lastWeight={last ? `${s.weights[last]} lb on ${last === today ? 'today' : niceDate(last)}` : undefined} />;
   } else if (route.tab === 'food') {
     const fdate = date;
     screen = (

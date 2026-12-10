@@ -5,8 +5,18 @@ export type Route =
   | { tab: 'food' }
   | { tab: 'meals'; sub: 'ideas' | 'mine' | 'pantry' }
   | { tab: 'schedule'; sub: 'main' | 'week' | 'event'; id?: string }
-  | { tab: 'me'; sub: 'main' | 'weight' | 'plan'; focus?: string }
+  | { tab: 'me'; sub: 'main' | 'weight' }
+  | { tab: 'me'; sub: 'page'; page: MePage; focus?: string }
   | { tab: 'coach' };
+
+/** Me's settings, one short page each (#me/<page>). */
+export const ME_PAGES = ['goals', 'targets', 'practice', 'food', 'reminders', 'ai', 'team', 'look', 'reset'] as const;
+export type MePage = typeof ME_PAGES[number];
+// the old one-long-form links (#me/plan/<section>) still open the right page
+const OLD_FOCUS: Record<string, MePage> = {
+  'ps-weight': 'goals', 'ps-targets': 'targets', 'ps-lean': 'targets', 'ps-water': 'practice', 'ps-food': 'food',
+  'ps-remind': 'reminders', 'ps-ai': 'ai', 'ps-share': 'team', 'ps-share-sec': 'team', 'ps-look': 'look', 'ps-reset': 'reset',
+};
 
 export function readRoute(hash: string): Route {
   const [a, b, c] = hash.replace(/^#\/?/, '').split('/').map(x => decodeURIComponent(x || ''));
@@ -20,7 +30,12 @@ export function readRoute(hash: string): Route {
       return { tab: 'schedule', sub: 'main' };
     case 'me':
       if (b === 'weight') return { tab: 'me', sub: 'weight' };
-      if (b === 'plan') return { tab: 'me', sub: 'plan', ...(c ? { focus: c } : {}) };
+      if (b === 'plan') {
+        const page = OLD_FOCUS[c];
+        if (!page) return { tab: 'me', sub: 'main' };
+        return { tab: 'me', sub: 'page', page, ...(c === 'ps-lean' ? { focus: c } : {}) };
+      }
+      if ((ME_PAGES as readonly string[]).includes(b)) return { tab: 'me', sub: 'page', page: b as MePage, ...(c ? { focus: c } : {}) };
       return { tab: 'me', sub: 'main' };
     default: return { tab: 'today' };
   }
