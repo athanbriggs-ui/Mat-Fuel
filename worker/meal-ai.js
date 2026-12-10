@@ -138,6 +138,8 @@ export function readRequest(b){
     target: {P: num(s && s.target && s.target.P, 0, 150), C: num(s && s.target && s.target.C, 0, 250), F: num(s && s.target && s.target.F, 0, 80)},
     count: Math.round(num(s && s.count, 1, 4) || 3),
     skip: (Array.isArray(s && s.skip) ? s.skip : []).slice(0, 12).map(x => str(x, 60)).filter(Boolean),
+    // before weigh-in: this meal's share of a day under 5 g of fiber (the app works it out; older apps don't send it)
+    ...(s && s.fiberMax != null && num(s.fiberMax, 0, 30) != null ? {fiberMax: num(s.fiberMax, 0, 30)} : {}),
   })).filter(s => s.id && s.label && s.target.P != null && s.target.C != null && s.target.F != null);
   if (!slots.length) return {error: 'No meals asked for.'};
   if (new Set(slots.map(s => s.id)).size !== slots.length) return {error: 'Repeated meal.'};
@@ -186,6 +188,7 @@ export function buildPrompt({profile, day, slots, pantry = {only: false, items: 
     lines.push(`Meal "${s.id}": ${s.label} (${s.time}). Target ${Math.round(s.target.P)} g protein, ${Math.round(s.target.C)} g carbs, ${Math.round(s.target.F)} g fat (about ${kcal(s.target)} kcal).`);
     if (s.phase) lines.push(`  ${TIMING[s.phase]}`);
     if (isLight(day.id, s)) lines.push(`  ${LIGHT}`);
+    if (s.fiberMax != null) lines.push(`  LOW FIBER: under ${s.fiberMax} g of fiber for this whole meal (the days before weigh-in stay under 5 g a day). Same calories, never less.`);
     if (s.target.P <= 3 && s.target.C > 0) lines.push('  Fast carbs only, no protein foods, almost no fat.');
     lines.push(`  Give ${s.count} option${s.count > 1 ? 's' : ''}.${s.skip.length ? ` Different from: ${s.skip.join('; ')}.` : ''}`);
   }
@@ -254,6 +257,7 @@ export function cleanAnswer(answer, req){
       if (target > 0 && (k < target * 0.7 || k > target * 1.35)) continue;
       if (s.target.P <= 3 && P > 6) continue;   // between matches: no protein
       if (light && G > 0 && k > 0 && (G / k) * 100 > MAX_LIGHT) continue;   // too heavy for before weigh-in
+      if (s.fiberMax != null && Fb > s.fiberMax + 0.05) continue;          // too much fiber before weigh-in
       good.push({name, lines: items, P: +P.toFixed(1), C: +C.toFixed(1), F: +F.toFixed(1), why, ...(G > 0 ? {grams: Math.round(G)} : {}), fiber: r1(Fb), Na: Math.round(Na), detail,
         taste: o.taste === 'sweet' || o.taste === 'savory' ? o.taste : undefined, ...(only ? {pantry: true} : {})});
       if (good.length >= s.count) break;

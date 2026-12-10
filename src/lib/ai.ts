@@ -1,5 +1,6 @@
 // Talks to the team's AI server (worker/meal-ai.js). The Gemini key lives there, never in the app.
 import { AI_PROXY, saltLimit } from '../config';
+import { aiMisfit } from './guard';
 import type { AiOption, DayType, Detail, Label, PantryCategory, PantryItem, Profile } from '../types';
 import { pantryForAi } from './pantry';
 import { GOALS } from './profile';
@@ -39,7 +40,7 @@ export async function checkCode(code: string, test = true) {
 let seq = 0;
 const newKey = () => `ai:${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export interface AiAsk { slot: ScaledSlot; count: number; skip: string[] }
+export interface AiAsk { slot: ScaledSlot; count: number; skip: string[]; fiberMax?: number | null }
 
 /** New options for one or more meals of a day, as many as Gemini got right (may be fewer than asked). */
 export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[], pantry: PantryItem[] = []): Promise<Record<string, AiOption[]>> {
@@ -53,6 +54,7 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
     ...(pantry.length ? { pantry: { only: profile.pantry.only, items: pantryForAi(pantry) } } : {}),
     slots: part.map(a => ({
       id: a.slot.id, label: a.slot.label, time: a.slot.time, phase: a.slot.phase, light: !!a.slot.light, count: a.count, skip: a.skip.slice(0, 12),
+      ...(a.fiberMax != null ? { fiberMax: a.fiberMax } : {}),
       target: { P: Math.round(a.slot.target.P), C: Math.round(a.slot.target.C), F: Math.round(a.slot.target.F) },
     })),
   }, 90e3);
@@ -67,7 +69,9 @@ export async function fetchOptions(profile: Profile, day: DayType, asks: AiAsk[]
     out[a.slot.id] = got
       .filter(o => o && typeof o.name === 'string' && Array.isArray(o.lines) && !textAvoided([o.name, ...o.lines].join(' '), profile.avoid))
       .map(o => ({ key: newKey(), name: o.name, lines: o.lines.map(String), P: +o.P || 0, C: +o.C || 0, F: +o.F || 0, why: String(o.why || ''), taste: o.taste,
-        ...(+(o.grams ?? 0) > 0 ? { grams: Math.round(+(o.grams ?? 0)) } : {}), ...extrasOf(o), ...(o.pantry ? { pantry: true } : {}) }));
+        ...(+(o.grams ?? 0) > 0 ? { grams: Math.round(+(o.grams ?? 0)) } : {}), ...extrasOf(o), ...(o.pantry ? { pantry: true } : {}) }))
+      // the same rules the server applies, checked again here: an older server, or a bad answer, never breaks the plan
+      .filter(o => !aiMisfit(o, a.slot, !!a.slot.light || day.id === 't1' || (day.id === 'dual' && (a.slot.id === 'brk' || a.slot.id === 'lun')), a.fiberMax ?? null));
   }
   return out;
 }
