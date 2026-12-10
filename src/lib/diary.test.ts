@@ -10,7 +10,7 @@ import { computeTargets } from './profile';
 import { eaten, planDay } from './dayplan';
 import type { LoggedFood } from '../types';
 
-const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null });
+const base = (): AppState => ({ v: 1, profile: emptyProfile(), days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: 'a'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '', sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, greetedOn: '' });
 const bagel: LoggedFood = { id: 'f1', name: 'Plain bagel', amount: '1 bagel', src: 'food', P: 10, C: 50, F: 1.5, kcal: 254, fiber: 2, Na: 400 };
 const D = '2026-12-10';
 

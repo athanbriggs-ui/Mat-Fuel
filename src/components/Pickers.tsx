@@ -10,28 +10,32 @@ import { Check, Sparkle } from './Icons';
 
 /** Favorites are typed: dishes, snacks, restaurants, anything. Gemini reads them as written. */
 export function FavoritePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const [text, setText] = useState(value.join(', '));
-  const update = (t: string) => { setText(t); onChange(splitFavorites(t)); };
+  const [text, setText] = useState('');
   const has = (f: string) => value.some(v => v.toLowerCase() === f.toLowerCase());
-  const addIdea = (idea: string) => {
-    const cur = text.trim().replace(/[,;]\s*$/, '');
-    update(cur ? `${cur}, ${idea}` : idea);
+  const toggle = (f: string) => onChange(has(f) ? value.filter(v => v.toLowerCase() !== f.toLowerCase()) : [...value, f].slice(0, 20));
+  const add = () => {
+    const fresh = splitFavorites(text).filter(f => !has(f));
+    if (fresh.length) onChange([...value, ...fresh].slice(0, 20));
+    setText('');
   };
+  const own = value.filter(v => !FAVORITE_CHOICES.some(c => c.toLowerCase() === v.toLowerCase()));
   return (
-    <div className="sec">
-      <div className="field">
-        <label htmlFor="favs">Your favorite foods</label>
-        <textarea id="favs" rows={4} value={text} maxLength={600}
-          placeholder="e.g. chicken alfredo, breakfast burritos, mangos, Chick-fil-A nuggets, my mom's lasagna"
-          onChange={e => update(e.target.value)} />
-        <span className="hint">Anything goes: dishes, snacks, restaurants. Separate them with commas.</span>
+    <div className="sec fav-pick">
+      <span className="lbl" id="fav-l">Tap the ones you like</span>
+      <div className="chips" role="group" aria-labelledby="fav-l">
+        {FAVORITE_CHOICES.map(c => <button key={c} type="button" className="chip" aria-pressed={has(c)} onClick={() => toggle(c)}>{c}</button>)}
+        {own.map(c => <button key={c} type="button" className="chip" aria-pressed onClick={() => toggle(c)} aria-label={`Remove ${c}`}>{c} ×</button>)}
       </div>
       <div className="field">
-        <label htmlFor="fav-idea">Need ideas?</label>
-        <select id="fav-idea" value="" onChange={e => { if (e.target.value) addIdea(e.target.value); }}>
-          <option value="">Add a common favorite…</option>
-          {FAVORITE_CHOICES.filter(c => !has(c)).map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
+        <label htmlFor="favs">Type your own <span className="hint">(dishes, snacks, restaurants)</span></label>
+        <div className="row-add">
+          <input id="favs" type="text" value={text} maxLength={200} enterKeyHint="done"
+            placeholder="e.g. chicken alfredo, Chick-fil-A nuggets"
+            onChange={e => setText(e.target.value)} onBlur={() => { if (text.trim()) add(); }}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          <button type="button" className="btn ghost" onClick={add} disabled={!text.trim()}>Add</button>
+        </div>
+        <span className="hint">{value.length ? `${value.length} picked${value.length >= 20 ? ' (the most it keeps)' : ''}.` : 'Pick at least one.'} Separate several with commas.</span>
       </div>
     </div>
   );

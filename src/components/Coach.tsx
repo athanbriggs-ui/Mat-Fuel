@@ -54,10 +54,13 @@ export function CoachView({ onExit }: { onExit: () => void }) {
       </div>
 
       {!shareAvailable() ? (
-        <p className="notice warn">The coach view needs the team server. Set it up (see the README), then open this page again.</p>
+        <>
+          <p className="notice warn">The coach view needs the team server. Set it up (see the README), then open this page again.</p>
+          <CoachPrivacy open />
+        </>
       ) : !rows ? (
         <form className="sec" onSubmit={e => { e.preventDefault(); if (input.trim()) void load(input.trim()); }}>
-          <p className="fine">For coaches. You’ll see each wrestler who turned on “Share with my coach” in their app: weigh-ins, goal, the meals and water they log, and flags worth a look. Wrestlers can’t see each other’s logs.</p>
+          <CoachPrivacy open />
           <div className="field">
             <label htmlFor="coach-code">Coach code <span className="hint">(set on the team server; not the team code)</span></label>
             <input id="coach-code" type="password" autoComplete="current-password" value={input} maxLength={80} onChange={e => setInput(e.target.value)} />
@@ -78,11 +81,41 @@ export function CoachView({ onExit }: { onExit: () => void }) {
           </div>
           {state === 'error' && <p className="err" role="alert">{err}</p>}
           <p className="fine">Flags are hints from what wrestlers tapped in the app, not measurements: a meal counts only when they mark it, so low calories can mean meals not logged. Weigh-ins are what they typed.</p>
-          {!reviews.length && <p className="notice">No one is sharing yet. Wrestlers turn it on in Profile → Share with your coach.</p>}
+          {!reviews.length && <p className="notice">No one is sharing yet. Wrestlers turn it on in Me → Team and privacy → Share with my coach.</p>}
           {reviews.map(r => <WrestlerCard key={r.id} r={r} today={today} code={code} onRemoved={() => setRows(rs => (rs ?? []).filter(x => x.id !== r.id))} />)}
+          <CoachPrivacy />
         </>
       )}
     </main>
+  );
+}
+
+/** What a coach sees, what they never see, and how a wrestler turns sharing on and off. */
+function CoachPrivacy({ open }: { open?: boolean }) {
+  return (
+    <details className="card coach-privacy" open={open}>
+      <summary><b>What you see, and what you don’t</b></summary>
+      <div className="cp-cols">
+        <div>
+          <h3 className="h">You see</h3>
+          <ul>
+            <li>Only wrestlers who turned on “Share with my coach”, under the name they typed</li>
+            <li>Their weigh-ins and goal weight, goal date and goals</li>
+            <li>Their daily targets, and the meals, foods and water they logged in the last 2 weeks</li>
+            <li>Flags worth a look, worked out from those logs</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="h">You never see</h3>
+          <ul>
+            <li>Anyone who didn’t turn sharing on</li>
+            <li>Their pantry, favorite foods, foods to avoid or reminders</li>
+            <li>Wrestlers never see each other’s logs, or yours</li>
+          </ul>
+        </div>
+      </div>
+      <p className="fine">A wrestler turns sharing on or off in Me → Team and privacy. Turning it off deletes their log from the team server.</p>
+    </details>
   );
 }
 

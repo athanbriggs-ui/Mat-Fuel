@@ -74,8 +74,6 @@ export default function App() {
   return <Shell s={s} profile={s.profile} dispatch={dispatch} route={route} />;
 }
 
-let greeted = false;   // the reminders were shown since the app opened
-
 function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile; dispatch: (a: Action) => void; route: Route }) {
   // the plan with the wrestler's own brands: pantry items with label numbers replace the built-in food numbers
   const brands = useMemo(() => brandFoods(basePlan, s.pantry), [s.pantry]);
@@ -87,7 +85,6 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   const [custom, setCustom] = useState<string | null>(null);   // slot id with the "own meal" sheet open
   const [editMine, setEditMine] = useState<string | undefined>();   // the saved meal opened from My meals to change
   const [log, setLog] = useState<{ slot?: string; pick?: Candidate; scan?: boolean } | null>(null);
-  const [greet, setGreet] = useState(!greeted);   // the three reminders, once each time the app opens (not again after the coach portal)
   const [planTip, setPlanTip] = useState(false);
   const seeding = useRef(new Set<string>());
   const toastTimer = useRef(0);
@@ -100,6 +97,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
 
   const targets = useMemo(() => computeTargets(profile), [profile]);   // the everyday targets
   const today = useToday();
+  const greet = s.greetedOn !== today;   // the opening reminders, once a day
   const share = useShareSync(s, today);
   const munch = useMunchSync(s, dispatch, today);
   const [pickDate, setPickDate] = useState(today);
@@ -400,7 +398,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
           onDelete={key => dispatch({ type: 'unmine', key })} />
       )}
       {planTip && <PlanTip onClose={() => setPlanTip(false)} />}
-      {greet && <OpenReminders profile={profile} onClose={() => { greeted = true; setGreet(false); }}
+      {greet && <OpenReminders profile={profile} onClose={() => dispatch({ type: 'greeted', day: today })}
         onSave={reminders => dispatch({ type: 'profile', profile: { ...profile, reminders } })} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </>

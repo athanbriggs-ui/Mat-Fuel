@@ -17,6 +17,7 @@ const shift = (iso: string, n: number) => isoDate(addDays(parseDate(iso)!, n));
 const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 const KINDS: { id: WeekKind; label: string }[] = [{ id: 'practice', label: 'Practice' }, { id: 'lift', label: 'Practice + lift' }, { id: 'break', label: 'Rest' }];
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
+const SHOW_EVENTS = 4;   // upcoming events shown before "more coming up"
 const eventHref = (id: string) => `#schedule/event/${encodeURIComponent(id)}`;
 const EVENTS_BY_ID = (id: string) => EVENTS.find(e => teamId(e) === id);
 
@@ -46,6 +47,24 @@ export function ScheduleMain({ sched, today, weight, onSched, onOpenDay }: {
   const rows = eventRows(sched);
   const week = usualWeek(sched);
   const anyTimes = week.some(d => d.start);
+  const isDone = (r: typeof rows[number]) => (r.event.end ?? r.event.start) < today;
+  const upcoming = rows.filter(r => !isDone(r)), past = rows.filter(isDone).reverse();
+  const evRow = (r: typeof rows[number]) => {
+    const e = r.event, done = isDone(r);
+    return (
+      <li key={r.id} className={`${done ? 'done' : ''}${r.going ? '' : ' skipped'}`}>
+        <a href={eventHref(r.id)}>
+          <span className="sd tnum">{dateRange(e)}</span>
+          <span className="sn">{eventTitle(e)}
+            {!r.going && <span className="pill x2">not going</span>}
+            {r.mine && <span className="pill mine">mine</span>}
+            {r.edited && <span className="pill x2">changed</span>}
+          </span>
+          <span className="sw">{done ? 'Done' : e.start <= today ? 'Now' : `${daysBetween(today, e.start)} days`}</span>
+        </a>
+      </li>
+    );
+  };
   return (
     <main className="app tabbed">
       <div className="tab-head"><h1>Schedule</h1><span className="sub">{SEASON} season</span></div>
@@ -104,24 +123,20 @@ export function ScheduleMain({ sched, today, weight, onSched, onOpenDay }: {
           <h2 className="h" id="ev-h">Events</h2>
           <a className="linkbtn" href={eventHref('new')}>+ Add an event</a>
         </div>
-        <ol className="sched-list evlist">
-          {rows.map(r => {
-            const e = r.event, done = (e.end ?? e.start) < today;
-            return (
-              <li key={r.id} className={`${done ? 'done' : ''}${r.going ? '' : ' skipped'}`}>
-                <a href={eventHref(r.id)}>
-                  <span className="sd tnum">{dateRange(e)}</span>
-                  <span className="sn">{eventTitle(e)}
-                    {!r.going && <span className="pill x2">not going</span>}
-                    {r.mine && <span className="pill mine">mine</span>}
-                    {r.edited && <span className="pill x2">changed</span>}
-                  </span>
-                  <span className="sw">{done ? 'Done' : e.start <= today ? 'Now' : `${daysBetween(today, e.start)} days`}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
+        {upcoming.length === 0 && <p className="fine">No events coming up. Add your own if you have one.</p>}
+        {upcoming.length > 0 && <ol className="sched-list evlist">{upcoming.slice(0, SHOW_EVENTS).map(evRow)}</ol>}
+        {upcoming.length > SHOW_EVENTS && (
+          <details className="ev-more">
+            <summary>{upcoming.length - SHOW_EVENTS} more coming up</summary>
+            <ol className="sched-list evlist">{upcoming.slice(SHOW_EVENTS).map(evRow)}</ol>
+          </details>
+        )}
+        {past.length > 0 && (
+          <details className="ev-more">
+            <summary>Past events ({past.length})</summary>
+            <ol className="sched-list evlist">{past.map(evRow)}</ol>
+          </details>
+        )}
       </section>
       <p className="fine">Changes here only change your own plan. The team’s schedule stays the same for everyone else.</p>
 
@@ -424,17 +439,7 @@ export function EventPage({ id, sched, today, onSched, say }: { id: string; sche
               </select>
             </div>
           </div>
-          <div className="grid2">
-            <div className="field">
-              <label htmlFor="ev-where">Where <span className="hint">(optional)</span></label>
-              <input id="ev-where" type="text" maxLength={80} value={d.where} onChange={e => setD({ ...d, where: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="ev-time">First match <span className="hint">(optional)</span></label>
-              <input id="ev-time" type="time" value={d.time} onChange={e => setD({ ...d, time: e.target.value })} />
-            </div>
-          </div>
-          <span className="lbl">Weigh-in time</span>
+          {d.days > 1 && <span className="lbl">Weigh-in times</span>}
           {Array.from({ length: d.days }, (_, i) => (
             <div className="field" key={i}>
               <label htmlFor={`ev-w${i}`}>{d.days > 1 ? `Day ${i + 1}` : 'Weigh-in'} <span className="hint">(empty: {defaultWeigh(i)})</span></label>
@@ -442,7 +447,20 @@ export function EventPage({ id, sched, today, onSched, say }: { id: string; sche
             </div>
           ))}
           <p className="fine">Before noon counts as a morning weigh-in (match-day meals start right after it); afternoon means a normal breakfast and lunch first. The three days before the first weigh-in get the lead-up plan.</p>
-          {original && original.time && !d.time && <p className="fine">Team schedule says matches at {eventTime(original.time)}.</p>}
+          <details className="opt-more ev-opts" open={!!(d.where || d.time)}>
+            <summary>More options <span className="hint">(where, first match)</span></summary>
+            <div className="grid2">
+              <div className="field">
+                <label htmlFor="ev-where">Where <span className="hint">(optional)</span></label>
+                <input id="ev-where" type="text" maxLength={80} value={d.where} onChange={e => setD({ ...d, where: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="ev-time">First match <span className="hint">(optional)</span></label>
+                <input id="ev-time" type="time" value={d.time} onChange={e => setD({ ...d, time: e.target.value })} />
+              </div>
+            </div>
+            {original && original.time && !d.time && <p className="fine">Team schedule says matches at {eventTime(original.time)}.</p>}
+          </details>
           <button type="button" className="btn primary wide" disabled={!ok} onClick={save}>{isNew ? 'Add event' : 'Save'}</button>
         </section>
       )}

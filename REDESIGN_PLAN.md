@@ -88,7 +88,7 @@ Each phase ends green: `npx vitest run`, `npx tsc -b`, `npm run build:docs`, plu
 - Keep `#me/plan/<focus>` links working by redirecting to the new pages.
 - Each page keeps "saves as you go".
 
-### Phase 5: Schedule, coach, onboarding (P3)
+### Phase 5: Schedule, coach, onboarding (P3) — done Dec 10
 - Schedule: next-event card, 7 days, usual week summary + Change, events list collapsed after the first few.
 - Event form: show weigh-in fields only for weigh-in events; "more options" for the rest.
 - Coach view: explain what a coach sees (weigh-ins, goal, meals and water of wrestlers who turned sharing on),

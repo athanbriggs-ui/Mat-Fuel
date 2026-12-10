@@ -7,9 +7,9 @@ import { AiBox, AvoidField, FavoritePicker, GoalPicker, TastePicker, WeightField
 import { TopBar } from './PlanParts';
 
 const QUESTIONS = [
-  { q: 'What are your favorite foods?', sub: 'Type as many as you like. Your meals get built around them.' },
+  { q: 'What are your favorite foods?', sub: 'Tap a few or type your own. Your meals get built around them.' },
   { q: 'Sweet or savory?', sub: 'What do you reach for when you’re hungry?' },
-  { q: 'What are your goals?', sub: 'Pick what matters this season.' },
+  { q: 'What are your goals?', sub: 'Pick what matters this season. The note at the end is optional.' },
   { q: 'What do you weigh now, what do you want to weigh, and by when?', sub: 'Your calories and macros come from this. You can change it any time.' },
 ];
 

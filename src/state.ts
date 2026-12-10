@@ -41,12 +41,13 @@ export interface AppState {
   done: string[];                   // dates that counted toward the streak
   streakOn: boolean;
   munch: MunchLink | null;
+  greetedOn: string;                // the day the opening reminders were last shown ('' = never): once a day
 }
 
 const emptyDay = (): DayState => ({ sel: {}, ate: {}, foods: {}, water: 0, shown: {}, off: {} });
 const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], season: {}, theme: 'auto', prefSig: '',
-  sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null });
+  sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, greetedOn: '' });
 const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
   && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -80,6 +81,7 @@ function restore(): AppState {
     seen: s.seen && typeof s.seen === 'object' ? s.seen : {},
     done: Array.isArray(s.done) ? s.done.filter(d => typeof d === 'string' && ISO.test(d)) : [],
     streakOn: s.streakOn !== false,
+    greetedOn: typeof s.greetedOn === 'string' && ISO.test(s.greetedOn) ? s.greetedOn : '',
     munch: s.munch && typeof s.munch === 'object' && typeof s.munch.code === 'string'
       ? { code: s.munch.code, ...(typeof s.munch.at === 'string' ? { at: s.munch.at } : {}), skip: Array.isArray(s.munch.skip) ? s.munch.skip.filter(x => typeof x === 'string').slice(-200) : [] }
       : null,
@@ -108,6 +110,7 @@ export type Action =
   | { type: 'munchSync'; at: string; days: Record<string, { foods: Record<string, LoggedFood[]>; water: number }> }
   | { type: 'sched'; sched: UserSched }
   | { type: 'seen'; key: string }
+  | { type: 'greeted'; day: string }
   | { type: 'done'; day: string; on: boolean }
   | { type: 'streakOn'; on: boolean }
   | { type: 'shown'; day: string; slots: Record<string, { keys: string[]; off?: number }>; add?: AiOption[] }
@@ -212,6 +215,7 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, days, munch: { ...s.munch, at: a.at } };
     }
     case 'sched': return { ...s, sched: a.sched };
+    case 'greeted': return s.greetedOn === a.day ? s : { ...s, greetedOn: a.day };
     case 'seen': return s.seen[a.key] ? s : { ...s, seen: { ...s.seen, [a.key]: true } };
     case 'done': {
       const has = s.done.includes(a.day);
