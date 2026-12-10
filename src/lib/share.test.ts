@@ -14,7 +14,7 @@ const state = (): AppState => {
   const slot = planDay(date, profile).slots[0];
   return {
     v: 1, profile, ai: {}, mine: {}, flex: {}, device: 'b'.repeat(24), pantry: [], season: {}, theme: 'auto', prefSig: '',
-    sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, greetedOn: '',
+    sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, team: null, greetedOn: '',
     weights: { '2026-09-01': 140, '2026-11-27': 131.5, '2026-12-04': 130 },
     days: {
       [date]: { sel: { [slot.id]: `lib:${slot.options[0]}`, lun: 'lib:l1' }, ate: { [slot.id]: true }, foods: {}, water: 40, shown: {}, off: {} },

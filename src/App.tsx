@@ -26,6 +26,7 @@ import { PantryView } from './components/Pantry';
 import { brandFoods, fromPantry, pantryUse } from './lib/pantry';
 import type { Prefs } from './lib/prefs';
 import { activate } from './lib/mysched';
+import { applyTeamSched, fetchTeamSched } from './lib/teamsched';
 import { go, readRoute, swap, type Route } from './lib/route';
 import { Today, relDay, type DayView } from './components/Today';
 import { MealIdeas, MealsHead, MyMeals, PlanTip } from './components/Meals';
@@ -67,9 +68,17 @@ function useRoute(): Route {
 export default function App() {
   const [s, dispatch] = useAppState();
   const route = useRoute();
-  // every date's plan follows the wrestler's own schedule (the team's, with their changes)
-  useMemo(() => activate(s.sched), [s.sched]);
-  if (route.tab === 'coach') return <CoachView onExit={() => swap('#me')} />;
+  // the coach's team schedule first, then this wrestler's own changes on top
+  useMemo(() => { applyTeamSched(s.team); activate(s.sched); }, [s.sched, s.team]);
+  // pick up the coach's latest team schedule when the app opens and when it comes back to the front
+  useEffect(() => {
+    const pull = () => { void fetchTeamSched().then(t => { if (t !== undefined) dispatch({ type: 'team', team: t }); }); };
+    pull();
+    const vis = () => { if (document.visibilityState === 'visible') pull(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [dispatch]);
+  if (route.tab === 'coach') return <CoachView onExit={() => swap('#me')} team={s.team} onTeam={team => dispatch({ type: 'team', team })} />;
   if (!s.profile) return <Onboarding onDone={profile => dispatch({ type: 'profile', profile })} />;
   return <Shell s={s} profile={s.profile} dispatch={dispatch} route={route} />;
 }
@@ -297,7 +306,7 @@ function Shell({ s, profile, dispatch, route }: { s: AppState; profile: Profile;
   } else if (route.tab === 'schedule' && route.sub === 'event') {
     screen = <EventPage key={route.id} id={route.id!} sched={s.sched} today={today} onSched={sched => dispatch({ type: 'sched', sched })} say={say} />;
   } else if (route.tab === 'schedule') {
-    screen = <ScheduleMain sched={s.sched} today={today} weight={profile.weight} onSched={sched => { dispatch({ type: 'sched', sched }); say('Saved. Your plan for that day is updated.'); }}
+    screen = <ScheduleMain sched={s.sched} today={today} weight={profile.weight} teamAt={s.team?.at} onSched={sched => { dispatch({ type: 'sched', sched }); say('Saved. Your plan for that day is updated.'); }}
       onOpenDay={d => { setPickDate(d); go('#today'); }} />;
   } else if (route.tab === 'me' && route.sub === 'weight') {
     screen = <WeightPage today={today} weights={s.weights} goal={profile.goalWeight} onSave={saveWeight} />;

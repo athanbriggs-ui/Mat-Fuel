@@ -38,8 +38,9 @@ function TimePair({ id, value, onChange }: { id: string; value: { start?: string
 
 const usualLine = (d: PracticeDay) => (d.kind === 'break' ? 'Rest' : `${d.kind === 'lift' ? 'Practice + lift' : 'Practice'}${d.start ? ` · ${clockRange(d.start, d.end)}` : ''}`);
 
-export function ScheduleMain({ sched, today, weight, onSched, onOpenDay }: {
+export function ScheduleMain({ sched, today, weight, onSched, onOpenDay, teamAt }: {
   sched: UserSched; today: string; weight: number; onSched: (s: UserSched) => void; onOpenDay: (d: string) => void;
+  teamAt?: string;   // when the coach last saved the team schedule
 }) {
   const [day, setDay] = useState<string | null>(null);
   const info = dayInfo(today);
@@ -138,7 +139,7 @@ export function ScheduleMain({ sched, today, weight, onSched, onOpenDay }: {
           </details>
         )}
       </section>
-      <p className="fine">Changes here only change your own plan. The team’s schedule stays the same for everyone else.</p>
+      <p className="fine">Changes here only change your own plan. The team’s schedule stays the same for everyone else{teamAt ? `. Your coach last updated the team schedule ${niceDate(teamAt.slice(0, 10))}` : ''}.</p>
 
       {day && <DaySheet date={day} today={today} sched={sched} weight={weight} onSched={onSched} onClose={() => setDay(null)}
         onOpen={() => { const d = day; setDay(null); onOpenDay(d); }} />}

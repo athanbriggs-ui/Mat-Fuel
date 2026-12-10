@@ -26,7 +26,7 @@
 //
 // The same file runs the local dev server (`npm run dev` with GEMINI_API_KEY in .env.local).
 
-const VERSION = 'v1.4';
+const VERSION = 'v1.5';
 const DEFAULT_MODEL = 'gemini-flash-latest';
 const MODELS = new Set(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite',
   'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']);
@@ -617,6 +617,7 @@ function logStore(env){
     if (tableReady) return;
     await db.prepare('CREATE TABLE IF NOT EXISTS logs (id TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT NOT NULL, data TEXT NOT NULL)').run();
     await db.prepare('CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)').run();
+    await db.prepare('CREATE TABLE IF NOT EXISTS team (id TEXT PRIMARY KEY, updated TEXT NOT NULL, data TEXT NOT NULL)').run();
     tableReady = true;
   };
   return {
@@ -642,6 +643,15 @@ function logStore(env){
     },
     async linkGet(id){ await ready(); return (await db.prepare('SELECT updated, data FROM links WHERE id = ?1').bind(id).first()) || null; },
     async linkRemove(id){ await ready(); await db.prepare('DELETE FROM links WHERE id = ?1').bind(id).run(); },
+    // the team schedule the coach saved (one row); none: the app's built-in schedule
+    async teamGet(){ await ready(); return (await db.prepare("SELECT updated, data FROM team WHERE id = 'schedule'").first()) || null; },
+    async teamPut(data){
+      await ready();
+      const now = new Date().toISOString();
+      await db.prepare("INSERT INTO team (id, updated, data) VALUES ('schedule', ?1, ?2) ON CONFLICT(id) DO UPDATE SET updated = excluded.updated, data = excluded.data").bind(now, data).run();
+      return now;
+    },
+    async teamRemove(){ await ready(); await db.prepare("DELETE FROM team WHERE id = 'schedule'").run(); },
     async all(){
       await ready();
       await db.prepare('DELETE FROM logs WHERE updated < ?1').bind(new Date(Date.now() - KEEP_DAYS * 864e5).toISOString()).run();
@@ -654,7 +664,11 @@ function logStore(env){
 /** The same store kept in memory: for `npm run dev` and the tests. Gone when the server stops. */
 export function memoryStore(){
   const rows = new Map(), links = new Map();
+  let team = null;
   return {
+    async teamGet(){ return team; },
+    async teamPut(data){ const updated = new Date().toISOString(); team = {updated, data}; return updated; },
+    async teamRemove(){ team = null; },
     async put(row){ if (!rows.has(row.id) && rows.size >= MAX_WRESTLERS) return false; rows.set(row.id, {...row}); return true; },
     async remove(id){ rows.delete(id); },
     async linkPut(id, data){ if (!links.has(id) && links.size >= MAX_LINKS) return null; const updated = new Date().toISOString(); links.set(id, {updated, data}); return updated; },
@@ -669,6 +683,43 @@ export function memoryStore(){
 }
 
 const DEVICE = /^[a-f0-9]{24}$/;
+
+// ---------- team schedule (the coach edits it; every wrestler's app follows it) ----------
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const WEEK_KINDS = ['practice', 'lift', 'break'];
+const MAX_TEAM_EVENTS = 80;
+const okDay = v => typeof v === 'string' && ISO_DAY.test(v) && !Number.isNaN(Date.parse(v + 'T12:00:00Z'));
+const plusDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+/** Checks the schedule a coach sends. Returns {error} or the clean schedule. */
+export function readTeamSched(x){
+  if (!x || typeof x !== 'object' || !Array.isArray(x.events)) return {error: 'Bad schedule.'};
+  if (x.events.length > MAX_TEAM_EVENTS) return {error: `At most ${MAX_TEAM_EVENTS} events.`};
+  const events = [], keys = new Set();
+  for (const e of x.events){
+    if (!e || typeof e !== 'object') return {error: 'Bad event.'};
+    const name = str(e.name, 60);
+    if (!name) return {error: 'Every event needs a name.'};
+    if (!okDay(e.start)) return {error: `“${name}” needs a date.`};
+    const key = typeof e.key === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(e.key) ? e.key : e.start;
+    if (keys.has(key)) return {error: 'Two events have the same id.'};
+    keys.add(key);
+    const ev = {key, start: e.start, name};
+    if (okDay(e.end) && e.end > e.start && e.end <= plusDays(e.start, 2)) ev.end = e.end;
+    const where = str(e.where, 80); if (where) ev.where = where;
+    const time = str(e.time, 10); if (time) ev.time = time;
+    if (e.home === true) ev.home = true;
+    if (Array.isArray(e.vs)){ const vs = e.vs.map(v => str(v, 40)).filter(Boolean).slice(0, 6); if (vs.length) ev.vs = vs; }
+    const note = str(e.note, 80); if (note) ev.note = note;
+    if (Array.isArray(e.weighTimes)){ const w = e.weighTimes.slice(0, 3).map(t => (typeof t === 'string' && HHMM.test(t) ? t : '')); if (w.some(Boolean)) ev.weighTimes = w; }
+    events.push(ev);
+  }
+  events.sort((a, b) => a.start.localeCompare(b.start));
+  const daysOff = [...new Set((Array.isArray(x.daysOff) ? x.daysOff : []).filter(okDay))].sort().slice(0, 60);
+  const week = Array.isArray(x.week) && x.week.length === 7 && x.week.every(k => WEEK_KINDS.includes(k)) ? x.week : null;
+  return {events, daysOff, ...(week ? {week} : {})};
+}
 
 /** Checks one shared log. Returns {error} or the row to store. */
 export function readSync(b, raw){
@@ -695,7 +746,6 @@ async function linkId(code){
   return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
 }
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Checks what Munchmark sent: up to 14 days, each with its foods (numbers for the amount eaten), water and morning weight. */
 export function readLink(b){
@@ -763,6 +813,13 @@ async function coach(path, b, env, h){
     return json(401, {error: 'Wrong coach code.'}, h);
   const store = logStore(env);
   if (!store) return json(503, {error: 'The team server has no database yet (bind a D1 database as DB).'}, h);
+  if (path === '/coach/schedule'){
+    if (b.schedule === null){ await store.teamRemove(); return json(200, {ok: true, schedule: null}, h); }
+    const t = readTeamSched(b.schedule);
+    if (t.error) return json(400, {error: t.error}, h);
+    const updated = await store.teamPut(JSON.stringify(t));
+    return json(200, {ok: true, schedule: t, updated}, h);
+  }
   if (path === '/coach/remove'){
     if (!DEVICE.test(String(b.id || ''))) return json(400, {error: 'Bad request.'}, h);
     await store.remove(String(b.id));
@@ -791,7 +848,7 @@ export default {
 
     if (req.method === 'GET' && path === '/') return json(200, {ok: true, app: 'matfuel-ai', version: VERSION, needsCode: !!env.TEAM_CODE,
       ready: !!env.GEMINI_KEY, sharing: !!(env.DB || env.STORE), coach: !!env.COACH_CODE, link: !!(env.DB || env.STORE)}, h);
-    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/search', '/sync', '/forget', '/coach', '/coach/remove', '/link/put', '/link/get', '/link/forget'];
+    const ROUTES = ['/check', '/options', '/estimate', '/pantry', '/food', '/search', '/sync', '/forget', '/coach', '/coach/remove', '/coach/schedule', '/schedule', '/link/put', '/link/get', '/link/forget'];
     if (req.method !== 'POST' || !ROUTES.includes(path)) return json(404, {error: 'Not found.'}, h);
     const ai = path === '/options' || path === '/estimate' || path === '/pantry';
     if (ai && !env.GEMINI_KEY) return json(503, {error: 'The team server has no Gemini key yet.'}, h);
@@ -810,6 +867,13 @@ export default {
     // the Munchmark link: the link code is the key (Munchmark doesn't know the team code)
     if (path.startsWith('/link/')) return link(path, b, raw, env, h);
 
+    // the team schedule: not secret (it's the team's printed schedule), so no team code to read it
+    if (path === '/schedule'){
+      const store = logStore(env);
+      const row = store && store.teamGet ? await store.teamGet() : null;
+      let schedule = null; try { schedule = row ? JSON.parse(row.data) : null; } catch {}
+      return json(200, {schedule, updated: row ? row.updated : null}, h);
+    }
     // barcode lookups work for everyone (no team code, no age limit): public USDA and Open Food Facts lists
     if (path === '/food'){
       const upc = digits(b && b.upc);

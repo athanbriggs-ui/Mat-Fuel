@@ -1,5 +1,6 @@
 // App state: the profile, each date's planned and eaten meals, logged foods, water and shown options, and the
 // wrestler's own schedule. Saved to localStorage.
+import { cleanTeamSched, type TeamSched } from './lib/teamsched';
 import { useEffect, useReducer } from 'react';
 import { load, save, clear } from './lib/storage';
 import { prefSignature } from './lib/prefs';
@@ -41,13 +42,14 @@ export interface AppState {
   done: string[];                   // dates that counted toward the streak
   streakOn: boolean;
   munch: MunchLink | null;
+  team: TeamSched | null;           // the team schedule the coach saved on the team server (null: the printed one)
   greetedOn: string;                // the day the opening reminders were last shown ('' = never): once a day
 }
 
 const emptyDay = (): DayState => ({ sel: {}, ate: {}, foods: {}, water: 0, shown: {}, off: {} });
 const newDevice = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 const initial = (): AppState => ({ v: 1, profile: null, days: {}, ai: {}, mine: {}, weights: {}, flex: {}, device: newDevice(), pantry: [], season: {}, theme: 'auto', prefSig: '',
-  sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, greetedOn: '' });
+  sched: emptySched(), recent: [], favorites: [], seen: {}, done: [], streakOn: true, munch: null, team: null, greetedOn: '' });
 const okItem = (x: unknown): x is PantryItem => !!x && typeof x === 'object' && typeof (x as PantryItem).id === 'string'
   && typeof (x as PantryItem).name === 'string' && isCategory((x as PantryItem).category);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -81,6 +83,7 @@ function restore(): AppState {
     seen: s.seen && typeof s.seen === 'object' ? s.seen : {},
     done: Array.isArray(s.done) ? s.done.filter(d => typeof d === 'string' && ISO.test(d)) : [],
     streakOn: s.streakOn !== false,
+    team: cleanTeamSched(s.team),
     greetedOn: typeof s.greetedOn === 'string' && ISO.test(s.greetedOn) ? s.greetedOn : '',
     munch: s.munch && typeof s.munch === 'object' && typeof s.munch.code === 'string'
       ? { code: s.munch.code, ...(typeof s.munch.at === 'string' ? { at: s.munch.at } : {}), skip: Array.isArray(s.munch.skip) ? s.munch.skip.filter(x => typeof x === 'string').slice(-200) : [] }
@@ -111,6 +114,7 @@ export type Action =
   | { type: 'sched'; sched: UserSched }
   | { type: 'seen'; key: string }
   | { type: 'greeted'; day: string }
+  | { type: 'team'; team: TeamSched | null }
   | { type: 'done'; day: string; on: boolean }
   | { type: 'streakOn'; on: boolean }
   | { type: 'shown'; day: string; slots: Record<string, { keys: string[]; off?: number }>; add?: AiOption[] }
@@ -215,6 +219,7 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, days, munch: { ...s.munch, at: a.at } };
     }
     case 'sched': return { ...s, sched: a.sched };
+    case 'team': return JSON.stringify(s.team) === JSON.stringify(a.team) ? s : { ...s, team: a.team };
     case 'greeted': return s.greetedOn === a.day ? s : { ...s, greetedOn: a.day };
     case 'seen': return s.seen[a.key] ? s : { ...s, seen: { ...s.seen, [a.key]: true } };
     case 'done': {
@@ -280,7 +285,7 @@ export function reducer(s: AppState, a: Action): AppState {
       if (a.id) season[a.key] = a.id; else delete season[a.key];
       return { ...s, season };
     }
-    case 'resetAll': return { ...initial(), theme: s.theme };
+    case 'resetAll': return { ...initial(), theme: s.theme, team: s.team };
   }
 }
 

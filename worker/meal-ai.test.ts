@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readLink, readRequest, readSync, usdaFood, offFood } from './meal-ai.js';
+import worker, { buildPrompt, cleanAnswer, cleanEstimate, cleanPantry, estimatePrompt, memoryStore, pantryPrompt, readEstimate, readPantry, readLink, readRequest, readSync, readTeamSched, usdaFood, offFood } from './meal-ai.js';
 
 const body = (o: object = {}) => ({
   code: 'MATS',
@@ -537,5 +537,43 @@ describe('when Gemini fails', () => {
     expect(await r.json()).toMatchObject({ ok: true, ready: true, model: 'gemini-flash-latest' });
     const bad = seq([429, {}], [429, {}], [429, {}]);
     expect((await worker.fetch(post('/check', { code: 'mats', test: true }), env, undefined, bad as unknown as typeof fetch)).status).toBe(429);
+  });
+});
+
+describe('team schedule: the coach edits it, everyone reads it', () => {
+  const team = () => ({ TEAM_CODE: 'mats', COACH_CODE: 'coach-only', ALLOWED_ORIGINS: 'https://team.example', STORE: memoryStore() });
+  const sched = { events: [{ key: '2026-12-16', start: '2026-12-20', name: 'Tolton / Kirksville / Macon', weighTimes: ['06:30'] }, { start: '2027-01-02', end: '2027-01-03', name: 'New tournament' }], daysOff: ['2026-12-24'] };
+
+  it('starts empty, so apps use their built-in schedule', async () => {
+    const j = await (await worker.fetch(post('/schedule', {}), team())).json();
+    expect(j.schedule).toBeNull();
+  });
+  it('the coach saves it with the coach code; anyone on the team site reads it without a code', async () => {
+    const e = team();
+    let r = await worker.fetch(post('/coach/schedule', { coach: 'coach-only', schedule: sched }), e);
+    expect(r.status).toBe(200);
+    const j = await (await worker.fetch(post('/schedule', {}), e)).json();
+    expect(j.schedule.events.map((x: { name: string }) => x.name)).toEqual(['Tolton / Kirksville / Macon', 'New tournament']);
+    expect(j.schedule.events[0].key).toBe('2026-12-16');      // a moved event keeps its id, so wrestlers' own changes still apply
+    expect(j.schedule.events[1].key).toBe('2027-01-02');
+    expect(j.schedule.daysOff).toEqual(['2026-12-24']);
+    expect(j.updated).toBeTruthy();
+    r = await worker.fetch(post('/coach/schedule', { coach: 'coach-only', schedule: null }), e);
+    expect((await (await worker.fetch(post('/schedule', {}), e)).json()).schedule).toBeNull();
+  });
+  it('the team code or a wrong code can\'t change it', async () => {
+    const e = team();
+    expect((await worker.fetch(post('/coach/schedule', { coach: 'mats', code: 'mats', schedule: sched }), e)).status).toBe(401);
+    expect((await worker.fetch(post('/coach/schedule', { coach: 'nope', schedule: sched }), e)).status).toBe(401);
+    expect((await (await worker.fetch(post('/schedule', {}), e)).json()).schedule).toBeNull();
+  });
+  it('checks what the coach sends', () => {
+    expect(readTeamSched({ events: [{ start: '2027-01-02' }] }).error).toMatch(/name/);
+    expect(readTeamSched({ events: [{ name: 'X', start: 'soon' }] }).error).toMatch(/date/);
+    expect(readTeamSched({ events: 'nope' }).error).toBeTruthy();
+    const t = readTeamSched({ events: [{ name: ' X ', start: '2027-01-02', end: '2027-01-09', weighTimes: ['25:00', '07:00'], vs: ['A', ''] }], daysOff: ['bad', '2027-01-01'], week: ['break', 'lift', 'practice', 'lift', 'practice', 'practice', 'nope'] });
+    expect(t.events[0]).toEqual({ key: '2027-01-02', start: '2027-01-02', name: 'X', weighTimes: ['', '07:00'], vs: ['A'] });
+    expect(t.daysOff).toEqual(['2027-01-01']);
+    expect(t.week).toBeUndefined();
   });
 });

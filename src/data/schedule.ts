@@ -1,5 +1,6 @@
 // The team's 2026–27 schedule. Every day's meal plan comes from it: match days, the three days
-// before each weigh-in, and a normal training week in between. Edit this file when the schedule changes.
+// before each weigh-in, and a normal training week in between. Edit this file when the schedule changes,
+// or the coach changes it for everyone from the coach view (saved on the team server).
 
 export type WeighIn = 'morning' | 'afternoon';
 
@@ -16,6 +17,7 @@ export interface TeamEvent {
   /** Weigh-in clock time per day ("HH:MM", or "" for not known), when the wrestler set it. Before noon counts as a morning weigh-in. */
   weighTimes?: string[];
   note?: string;
+  key?: string;           // a team event's lasting id when the coach saved the schedule (its first date then); left out: its start date
   id?: string;            // set on the events the app works with: "t:<start>" for the team's, "m:…" for the wrestler's own
   mine?: boolean;         // an event the wrestler added
 }
@@ -40,7 +42,11 @@ export const EVENTS: TeamEvent[] = [
 ];
 
 /** Days with no event: which plan each weekday gets, Sunday first. */
-export const WEEK = ['break', 'lift', 'practice', 'lift', 'practice', 'practice', 'practice'] as const;
+export const WEEK: ('practice' | 'lift' | 'break')[] = ['break', 'lift', 'practice', 'lift', 'practice', 'practice', 'practice'];
 
 /** No practice on these days. */
 export const DAYS_OFF = ['2026-12-25', '2027-01-01'];
+
+// The coach can save a new team schedule on the team server; the app then swaps these lists' contents (src/lib/teamsched.ts).
+// These copies keep the schedule as printed here, the fallback when there is none.
+export const BUILTIN = { events: EVENTS.map(e => ({ ...e })), daysOff: [...DAYS_OFF], week: [...WEEK] };

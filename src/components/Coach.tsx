@@ -1,5 +1,6 @@
 // The coach's page (open the app at …/#coach): every wrestler who turned on sharing, with weights, goals,
-// logged meals and water, and flags worth a look. Needs the coach code from the team server.
+// logged meals and water, and flags worth a look; and the team schedule, which the coach can change for everyone.
+// Needs the coach code from the team server.
 import { useEffect, useMemo, useState } from 'react';
 import { fetchTeam, removeWrestler, shareAvailable, type CoachRow } from '../lib/share';
 import { review, sortReviews, toCsv, type Review } from '../lib/coach';
@@ -8,13 +9,16 @@ import { fmt } from '../lib/calc';
 import { LENIENCY } from '../lib/leniency';
 import { Spark } from './WeightLog';
 import { Left } from './Icons';
+import { CoachSchedule } from './CoachSchedule';
+import type { TeamSched } from '../lib/teamsched';
 
 const KEY = 'matfuel.coach';
 const savedCode = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
 const time = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-export function CoachView({ onExit }: { onExit: () => void }) {
+export function CoachView({ onExit, team, onTeam }: { onExit: () => void; team: TeamSched | null; onTeam: (t: TeamSched | null) => void }) {
+  const [view, setView] = useState<'log' | 'sched'>('log');
   const [code, setCode] = useState(savedCode);
   const [input, setInput] = useState('');
   const [remember, setRemember] = useState(true);
@@ -71,6 +75,11 @@ export function CoachView({ onExit }: { onExit: () => void }) {
         </form>
       ) : (
         <>
+          <div className="seg coach-seg" role="group" aria-label="Coach view">
+            <button type="button" aria-pressed={view === 'log'} onClick={() => setView('log')}>Wrestlers</button>
+            <button type="button" aria-pressed={view === 'sched'} onClick={() => setView('sched')}>Team schedule</button>
+          </div>
+          {view === 'sched' ? <CoachSchedule code={code} team={team} onTeam={onTeam} today={today} /> : <>
           <div className="coach-bar">
             <p className="fine tnum">{reviews.length} wrestler{reviews.length === 1 ? '' : 's'} sharing{at ? ` · as of ${time(at)}` : ''}</p>
             <div className="coach-actions">
@@ -84,6 +93,7 @@ export function CoachView({ onExit }: { onExit: () => void }) {
           {!reviews.length && <p className="notice">No one is sharing yet. Wrestlers turn it on in Me → Team and privacy → Share with my coach.</p>}
           {reviews.map(r => <WrestlerCard key={r.id} r={r} today={today} code={code} onRemoved={() => setRows(rs => (rs ?? []).filter(x => x.id !== r.id))} />)}
           <CoachPrivacy />
+          </>}
         </>
       )}
     </main>

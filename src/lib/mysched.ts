@@ -24,7 +24,7 @@ export interface UserSched {
 }
 
 export const emptySched = (): UserSched => ({ week: null, days: {}, extras: [], offAdd: [], offDrop: [], skip: [], edits: {}, mine: [] });
-export const teamId = (e: Pick<TeamEvent, 'start'>) => `t:${e.start}`;
+export const teamId = (e: Pick<TeamEvent, 'start' | 'key'>) => `t:${e.key ?? e.start}`;
 
 export const EXTRA_TYPES = ['Run', 'Lift', 'Club practice', 'Conditioning', 'Other sport'] as const;
 export const LEVELS = ['Easy', 'Medium', 'Hard'] as const;

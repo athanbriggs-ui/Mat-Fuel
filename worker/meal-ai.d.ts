@@ -6,6 +6,9 @@ export interface LogStore {
   linkPut(id: string, data: string): Promise<string | null>;
   linkGet(id: string): Promise<{ updated: string; data: string } | null>;
   linkRemove(id: string): Promise<void>;
+  teamGet(): Promise<{ updated: string; data: string } | null>;
+  teamPut(data: string): Promise<string>;
+  teamRemove(): Promise<void>;
 }
 declare const worker: {
   fetch(req: Request, env: Record<string, unknown>, ctx?: unknown, fetcher?: typeof fetch): Promise<Response>;
@@ -29,3 +32,4 @@ export function linkCode(v: unknown): string;
 export function readLink(b: unknown): { code: string; data: string } | { error: string };
 export function thinkingFor(model: string): { thinkingBudget: number } | { thinkingLevel: string } | null;
 export function modelsToTry(env: Record<string, unknown>): string[];
+export function readTeamSched(x: unknown): any;
